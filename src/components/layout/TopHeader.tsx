@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Bell, ChevronDown, Crown, Menu, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bell, Crown, LogOut, Menu, Search } from "lucide-react";
 
 interface TopHeaderProps {
   onOpenMobileMenu?: () => void;
@@ -14,6 +15,14 @@ export function TopHeader({
   searchQuery = "",
   onSearchChange,
 }: TopHeaderProps) {
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await fetch("/api/admin/logout", { method: "POST" });
+    router.push("/admin/login");
+    router.refresh();
+  };
+
   return (
     <header className="flex h-[68px] shrink-0 items-center justify-between gap-4 border-b border-[#EFE8F6] bg-white/85 px-4 backdrop-blur-sm sm:px-6 lg:px-7">
       {/* Left: Mobile Menu + Super Admin Title */}
@@ -70,19 +79,26 @@ export function TopHeader({
           <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-[#EF4444] ring-2 ring-white" />
         </button>
 
-        {/* User Profile Pill */}
-        <button
-          type="button"
-          className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-[#F5EEF9]"
-        >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#7E1F86] to-[#64166B] text-[12px] font-bold text-white shadow-sm">
-            SA
-          </span>
-          <span className="hidden text-[13px] font-semibold text-[#231738] sm:inline">
-            Super Admin
-          </span>
-          <ChevronDown className="hidden h-3.5 w-3.5 text-[#6E5F82] sm:inline" />
-        </button>
+        {/* User Profile Pill + Logout */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#7E1F86] to-[#64166B] text-[12px] font-bold text-white shadow-sm">
+              SA
+            </span>
+            <span className="hidden text-[13px] font-semibold text-[#231738] sm:inline">
+              Super Admin
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sign out of Super Admin"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#E8E0F0] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#5A155D] hover:bg-[#FAF5FF]"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Logout</span>
+          </button>
+        </div>
       </div>
     </header>
   );

@@ -9,6 +9,8 @@ import { PlatformActivityChart } from "@/components/dashboard/PlatformActivityCh
 import { InstitutionCoverageChart } from "@/components/dashboard/InstitutionCoverageChart";
 import { GeographicCoverageCard } from "@/components/dashboard/GeographicCoverageCard";
 import { AdministrativeModules } from "@/components/dashboard/AdministrativeModules";
+import { ApprovalVerificationView } from "@/components/admin/ApprovalVerificationView";
+import { AdminSectionView } from "@/components/admin/AdminSectionViews";
 import {
   ADMIN_MODULES,
   GEOGRAPHIC_METRICS,
@@ -30,6 +32,24 @@ export function DashboardShell() {
       )
     : ADMIN_MODULES;
 
+  const handleModuleSelect = (moduleId: string) => {
+    if (moduleId === "approvals") {
+      setActiveNav("approval-verification");
+    } else if (moduleId === "organizations") {
+      setActiveNav("organization-management");
+    } else if (moduleId === "users-roles") {
+      setActiveNav("user-role-management");
+    } else if (moduleId === "master-data") {
+      setActiveNav("master-data");
+    } else if (moduleId === "platform-monitoring") {
+      setActiveNav("platform-monitoring");
+    } else if (moduleId === "system-settings") {
+      setActiveNav("system-settings");
+    } else {
+      setActiveNav(moduleId);
+    }
+  };
+
   return (
     <div className="flex min-h-screen w-full bg-[#FAF8FC]">
       {/* Left Navigation Sidebar */}
@@ -49,39 +69,39 @@ export function DashboardShell() {
         />
 
         <main className="flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-7">
-          {/* Welcome Banner */}
-          <WelcomeBanner />
-
-          {/* 6 KPI Stat Cards */}
-          <KpiGrid stats={KPI_STATS} />
-
-          {/* Middle Row: 3 Analytics Cards */}
-          <section
-            aria-label="Platform Analytics"
-            className="grid grid-cols-1 gap-4 lg:grid-cols-12"
-          >
-            <div className="lg:col-span-5">
-              <PlatformActivityChart data={PLATFORM_ACTIVITY_DATA} />
-            </div>
-            <div className="lg:col-span-4">
-              <InstitutionCoverageChart
-                totalLabel={INSTITUTION_COVERAGE_DATA.totalLabel}
-                slices={INSTITUTION_COVERAGE_DATA.slices}
+          {activeNav === "dashboard" ? (
+            <>
+              <WelcomeBanner />
+              <KpiGrid stats={KPI_STATS} />
+              <section
+                aria-label="Platform Analytics"
+                className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+              >
+                <div className="lg:col-span-5">
+                  <PlatformActivityChart data={PLATFORM_ACTIVITY_DATA} />
+                </div>
+                <div className="lg:col-span-4">
+                  <InstitutionCoverageChart
+                    totalLabel={INSTITUTION_COVERAGE_DATA.totalLabel}
+                    slices={INSTITUTION_COVERAGE_DATA.slices}
+                  />
+                </div>
+                <div className="lg:col-span-3">
+                  <GeographicCoverageCard metrics={GEOGRAPHIC_METRICS} />
+                </div>
+              </section>
+              <AdministrativeModules
+                modules={filteredModules}
+                onSelectModule={handleModuleSelect}
               />
-            </div>
-            <div className="lg:col-span-3">
-              <GeographicCoverageCard metrics={GEOGRAPHIC_METRICS} />
-            </div>
-          </section>
-
-          {/* Bottom Row: Administrative Modules */}
-          <AdministrativeModules
-            modules={filteredModules}
-            onSelectModule={(id) => setActiveNav(id)}
-          />
+            </>
+          ) : activeNav === "approval-verification" ? (
+            <ApprovalVerificationView />
+          ) : (
+            <AdminSectionView sectionId={activeNav} />
+          )}
         </main>
       </div>
     </div>
   );
 }
-
