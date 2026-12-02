@@ -174,7 +174,7 @@ export default function PublicHomePage() {
         </div>
 
         {/* Bottom 6 Stats Bar */}
-        <div className="relative mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+        <div className="relative mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#EDE2F5] bg-white/95 p-4 shadow-[0_8px_28px_-8px_rgba(30,22,51,0.1)] backdrop-blur-md sm:grid-cols-3 lg:grid-cols-6">
             {HERO_STATS.map((stat) => {
               const Icon = stat.icon;
@@ -202,21 +202,21 @@ export default function PublicHomePage() {
       </section>
 
       {/* OUR SERVICES SECTION */}
-      <section id="services" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section id="services" className="mx-auto max-w-7xl px-4 pt-8 pb-12 sm:px-6 lg:px-8">
         <div className="text-center">
           <span className="inline-flex rounded-full bg-[#F3E8FF] px-4 py-1 text-[12px] font-semibold text-[#7E22CE]">
             Our Services
           </span>
-          <h2 className="mt-3 text-[26px] font-extrabold tracking-tight text-[#25153A] sm:text-[32px]">
+          <h2 className="mt-2 text-[26px] font-extrabold tracking-tight text-[#25153A] sm:text-[30px]">
             A Comprehensive Menstrual Health Management Platform
           </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-[14px] text-[#5C4E70]">
+          <p className="mx-auto mt-1.5 max-w-2xl text-[14px] text-[#5C4E70]">
             Digitize, monitor, and strengthen menstrual health programs across
             multiple stakeholders.
           </p>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((svc) => {
             const Icon = svc.icon;
             return (
