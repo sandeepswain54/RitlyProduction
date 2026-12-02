@@ -10,11 +10,14 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Factory,
   FileText,
   GraduationCap,
   Handshake,
   HeartPulse,
   Lock,
+  Truck,
+  Warehouse,
 } from "lucide-react";
 import { PublicNavbar } from "@/components/public/PublicNavbar";
 import type { OrgType } from "@/types/organization";
@@ -43,6 +46,21 @@ const ORG_TYPE_CARDS: {
     type: "Healthcare Organization",
     subtitle: "Hospitals, PHCs, CHCs, and healthcare facilities",
     icon: HeartPulse,
+  },
+  {
+    type: "Company / Manufacturer",
+    subtitle: "Sanitary product manufacturers, SHG units, and OEM suppliers",
+    icon: Factory,
+  },
+  {
+    type: "Warehouse",
+    subtitle: "Regional storage hubs, central depots, and distribution centers",
+    icon: Warehouse,
+  },
+  {
+    type: "Logistic Partner",
+    subtitle: "Fleet operators, 3PL carriers, and last-mile delivery partners",
+    icon: Truck,
   },
 ];
 
@@ -299,7 +317,13 @@ export default function RegisterOrganizationPage() {
                             ? "e.g., Sakhi Foundation"
                             : orgType === "Educational Institution"
                             ? "e.g., R.D. Women's College"
-                            : "e.g., Capital Hospital"
+                            : orgType === "Healthcare Organization"
+                            ? "e.g., Capital Hospital"
+                            : orgType === "Company / Manufacturer"
+                            ? "e.g., Kalinga Hygiene Pvt. Ltd."
+                            : orgType === "Warehouse"
+                            ? "e.g., Odisha Central MHM Depot"
+                            : "e.g., SwiftCare Logistics"
                         }
                         className="h-10 w-full rounded-xl border border-[#E2D6EE] bg-white px-3.5 text-[13px] focus:border-[#7E22CE] focus:outline-none"
                       />

@@ -10,6 +10,7 @@ import {
   Calendar,
   CheckCircle2,
   ClipboardList,
+  Factory,
   GraduationCap,
   Handshake,
   HeartPulse,
@@ -17,7 +18,9 @@ import {
   LogOut,
   MapPin,
   Stethoscope,
+  Truck,
   Users,
+  Warehouse,
 } from "lucide-react";
 import type { OrganizationRecord, OrgType } from "@/types/organization";
 
@@ -170,6 +173,108 @@ const BODY_CONFIG: Record<
         title: "PCOS & Anemia Screening Camp",
         detail: "Scheduled for Saturday at CHC Main Wing",
         status: "Scheduled",
+      },
+    ],
+  },
+  "Company / Manufacturer": {
+    badge: "Manufacturer & Supplier Portal",
+    accent: "from-[#B45309] to-[#D97706]",
+    icon: Factory,
+    tabs: [
+      { id: "overview", label: "Production Overview" },
+      { id: "batches", label: "Batch & Quality Lots" },
+      { id: "tenders", label: "Tenders & Orders" },
+      { id: "dispatch", label: "Warehouse Dispatch" },
+    ],
+    kpis: [
+      { label: "Monthly Output", value: "4,80,000", sub: "Units Produced" },
+      { label: "Active Batches", value: "18", sub: "ISO Quality Passed" },
+      { label: "Pending Orders", value: "9", sub: "Govt & NGO Tenders" },
+      { label: "On-Time Dispatch", value: "96.8%", sub: "To Regional Depots" },
+    ],
+    highlights: [
+      {
+        title: "Batch #MFG-2025-084 Quality Cleared",
+        detail: "1,20,000 biodegradable pads cleared lab & hygiene checks",
+        status: "Ready",
+      },
+      {
+        title: "Odisha WCD Tender Allocation",
+        detail: "Next tranche of 85,000 packs scheduled for Central Depot",
+        status: "In Progress",
+      },
+      {
+        title: "Raw Material Inventory Sync",
+        detail: "Pulp & absorbent core stock sufficient for 45 days",
+        status: "Healthy",
+      },
+    ],
+  },
+  Warehouse: {
+    badge: "Warehouse & Depot Portal",
+    accent: "from-[#4338CA] to-[#6366F1]",
+    icon: Warehouse,
+    tabs: [
+      { id: "overview", label: "Depot Overview" },
+      { id: "inbound", label: "Inbound Shipments" },
+      { id: "inventory", label: "Bin & Batch Stock" },
+      { id: "outbound", label: "Outbound Handoff" },
+    ],
+    kpis: [
+      { label: "Total Stock Held", value: "3,42,000", sub: "Units in Storage" },
+      { label: "Inbound Consignments", value: "7", sub: "Arriving This Week" },
+      { label: "Outbound Orders", value: "22", sub: "Queued for Logistics" },
+      { label: "Storage Utilization", value: "78%", sub: "4 Zones Active" },
+    ],
+    highlights: [
+      {
+        title: "Zone-A FEFO Batch Rotation",
+        detail: "Oldest verified stock prioritized for Khordha & Puri dispatches",
+        status: "Active",
+      },
+      {
+        title: "Inbound Factory Lot #MFG-084",
+        detail: "1,20,000 units received and scanned into Rack B-12",
+        status: "Completed",
+      },
+      {
+        title: "Humidity & Hygiene Inspection",
+        detail: "Daily storage compliance audit passed",
+        status: "Passed",
+      },
+    ],
+  },
+  "Logistic Partner": {
+    badge: "Logistics & Fleet Portal",
+    accent: "from-[#0F766E] to-[#14B8A6]",
+    icon: Truck,
+    tabs: [
+      { id: "overview", label: "Fleet Overview" },
+      { id: "trips", label: "Active Trips" },
+      { id: "pod", label: "Proof of Delivery" },
+      { id: "routes", label: "Route Performance" },
+    ],
+    kpis: [
+      { label: "Active Vehicles", value: "28", sub: "GPS Tracked Fleet" },
+      { label: "Deliveries Today", value: "46", sub: "Schools, PHCs & NGOs" },
+      { label: "On-Time SLA", value: "97.1%", sub: "Last 30 Days" },
+      { label: "Pending e-PODs", value: "3", sub: "Awaiting Sign-off" },
+    ],
+    highlights: [
+      {
+        title: "Route #OD-04 (Cuttack → Kendrapara)",
+        detail: "12 school drops completed; 2 remaining before 5 PM",
+        status: "In Transit",
+      },
+      {
+        title: "Central Warehouse Pickup #WH-319",
+        detail: "18,000 kits loaded and sealed for Balangir district",
+        status: "Dispatched",
+      },
+      {
+        title: "Digital e-POD Sync",
+        detail: "43 signed delivery chalans synced to Super Admin",
+        status: "Verified",
       },
     ],
   },

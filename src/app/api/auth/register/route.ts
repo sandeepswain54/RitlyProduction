@@ -8,6 +8,9 @@ const VALID_ORG_TYPES: OrgType[] = [
   "NGO",
   "Educational Institution",
   "Healthcare Organization",
+  "Company / Manufacturer",
+  "Warehouse",
+  "Logistic Partner",
 ];
 
 export async function POST(request: Request) {

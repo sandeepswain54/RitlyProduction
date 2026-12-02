@@ -2,7 +2,10 @@ export type OrgType =
   | "Government Department"
   | "NGO"
   | "Educational Institution"
-  | "Healthcare Organization";
+  | "Healthcare Organization"
+  | "Company / Manufacturer"
+  | "Warehouse"
+  | "Logistic Partner";
 
 export type OrgStatus = "pending" | "under_review" | "approved" | "rejected";
 
@@ -212,6 +215,135 @@ export const ORG_PLANS_BY_TYPE: Record<OrgType, PlanDefinition[]> = {
         "Central Pharmacy & Stock Hub",
         "EMR & Telehealth Integration",
         "AI Clinical Insights",
+      ],
+    },
+  ],
+  "Company / Manufacturer": [
+    {
+      id: "mfg-starter",
+      name: "Production Batch Starter",
+      priceInr: 2999,
+      priceLabel: "₹2,999",
+      billingCycle: "/month",
+      description: "For small & SHG sanitary product manufacturers.",
+      modules: [
+        "Batch & Lot QR Tracking",
+        "Quality & ISO Compliance Logs",
+        "Wholesale Order Requests",
+      ],
+    },
+    {
+      id: "mfg-growth",
+      name: "Manufacturer Supply Pro",
+      priceInr: 7999,
+      priceLabel: "₹7,999",
+      billingCycle: "/month",
+      description: "Full factory-to-warehouse inventory & tender management.",
+      modules: [
+        "Automated Batch & Expiry Tracking",
+        "Government & NGO Tender Portal",
+        "Warehouse Dispatch Integration",
+        "Raw Material & Yield Analytics",
+      ],
+      recommended: true,
+    },
+    {
+      id: "mfg-enterprise",
+      name: "Enterprise Manufacturing Hub",
+      priceInr: 19999,
+      priceLabel: "₹19,999",
+      billingCycle: "/month",
+      description: "Multi-plant ERP sync & nationwide distribution telemetry.",
+      modules: [
+        "Multi-Plant Command Center",
+        "ERP & GST Invoicing Sync",
+        "AI Demand & Capacity Forecasting",
+      ],
+    },
+  ],
+  Warehouse: [
+    {
+      id: "wh-regional",
+      name: "Regional Storage Hub",
+      priceInr: 2499,
+      priceLabel: "₹2,499",
+      billingCycle: "/month",
+      description: "For district & regional menstrual health storage hubs.",
+      modules: [
+        "Inbound & Outbound Stock Logs",
+        "Bin & Rack Inventory Tracking",
+        "Low-Stock & Expiry Alerts",
+      ],
+    },
+    {
+      id: "wh-smart",
+      name: "Smart Warehouse Pro",
+      priceInr: 5999,
+      priceLabel: "₹5,999",
+      billingCycle: "/month",
+      description: "Barcode/QR scanning with real-time logistics handoff.",
+      modules: [
+        "FIFO / FEFO Batch Dispatch",
+        "Manufacturer & Logistics Sync",
+        "Temperature & Hygiene Audits",
+        "Multi-Zone Stock Analytics",
+      ],
+      recommended: true,
+    },
+    {
+      id: "wh-network",
+      name: "Statewide Depot Network",
+      priceInr: 12999,
+      priceLabel: "₹12,999",
+      billingCycle: "/month",
+      description: "Manage multiple state & zonal warehouses centrally.",
+      modules: [
+        "Multi-Depot Inventory Balancing",
+        "Automated Restock Triggers",
+        "Audit & Compliance Vault",
+      ],
+    },
+  ],
+  "Logistic Partner": [
+    {
+      id: "log-fleet",
+      name: "Fleet Dispatch Starter",
+      priceInr: 1999,
+      priceLabel: "₹1,999",
+      billingCycle: "/month",
+      description: "For local & district last-mile delivery partners.",
+      modules: [
+        "Trip & Consignment Tracking",
+        "Proof of Delivery (POD) Uploads",
+        "Warehouse Pickup Scheduling",
+      ],
+    },
+    {
+      id: "log-pro",
+      name: "Smart Logistics & Route Pro",
+      priceInr: 4999,
+      priceLabel: "₹4,999",
+      billingCycle: "/month",
+      description: "Live GPS route optimization & multi-stop school/PHC drops.",
+      modules: [
+        "Live Fleet & Route Tracking",
+        "Automated e-POD & Chalan Sync",
+        "SLA & On-Time Delivery Analytics",
+        "Warehouse & Institution Alerts",
+      ],
+      recommended: true,
+    },
+    {
+      id: "log-enterprise",
+      name: "3PL Statewide Carrier",
+      priceInr: 11999,
+      priceLabel: "₹11,999",
+      billingCycle: "/month",
+      description: "Full 3PL fleet operations across districts & blocks.",
+      modules: [
+        "Unlimited Vehicles & Drivers",
+        "Fleet API & GPS Webhook Sync",
+        "Freight Billing & Settlement Logs",
       ],
     },
   ],

@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Clock,
   Eye,
+  Factory,
   FileText,
   GraduationCap,
   Handshake,
@@ -15,7 +16,9 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Truck,
   Users,
+  Warehouse,
   X,
   XCircle,
 } from "lucide-react";
@@ -160,6 +163,24 @@ export function ApprovalVerificationView() {
         return (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-semibold text-[#15803D]">
             <HeartPulse className="h-3 w-3" /> Healthcare
+          </span>
+        );
+      case "Company / Manufacturer":
+        return (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-semibold text-[#B45309]">
+            <Factory className="h-3 w-3" /> Manufacturer
+          </span>
+        );
+      case "Warehouse":
+        return (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E0E7FF] px-2.5 py-1 text-[11px] font-semibold text-[#4338CA]">
+            <Warehouse className="h-3 w-3" /> Warehouse
+          </span>
+        );
+      case "Logistic Partner":
+        return (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CCFBF1] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
+            <Truck className="h-3 w-3" /> Logistics
           </span>
         );
     }
@@ -347,6 +368,9 @@ export function ApprovalVerificationView() {
                   <option value="NGO">NGO</option>
                   <option value="Educational Institution">Institution</option>
                   <option value="Healthcare Organization">Healthcare</option>
+                  <option value="Company / Manufacturer">Company / Manufacturer</option>
+                  <option value="Warehouse">Warehouse</option>
+                  <option value="Logistic Partner">Logistic Partner</option>
                 </select>
 
                 <select

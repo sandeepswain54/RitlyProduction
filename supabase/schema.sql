@@ -9,7 +9,10 @@ CREATE TABLE IF NOT EXISTS public.organizations (
       'Government Department',
       'NGO',
       'Educational Institution',
-      'Healthcare Organization'
+      'Healthcare Organization',
+      'Company / Manufacturer',
+      'Warehouse',
+      'Logistic Partner'
     )
   ),
   org_name TEXT NOT NULL,
