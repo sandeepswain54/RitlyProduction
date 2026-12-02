@@ -98,10 +98,25 @@ export function GovtReportsInspectionsModule({
                     )}
                     {r.remarks && <p className="mt-1 text-[12px] text-[#4C3E61]">Remarks: {r.remarks}</p>}
                     {r.photo_urls?.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-2">
+                      <div className="mt-3 flex flex-wrap gap-3">
                         {r.photo_urls.map((url, idx) => (
-                          <a key={idx} href={url} target="_blank" rel="noreferrer" className="text-[11.5px] font-semibold text-[#7E22CE] hover:underline">
-                            Evidence Photo #{idx + 1} ↗
+                          <a
+                            key={idx}
+                            href={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={`Open Evidence Photo #${idx + 1}`}
+                            className="group block overflow-hidden rounded-xl border border-[#E5DAF0] bg-white p-1 shadow-sm transition hover:border-[#7E22CE]"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={url}
+                              alt={`Field evidence ${idx + 1}`}
+                              className="h-28 w-28 rounded-lg object-cover"
+                            />
+                            <span className="mt-1 block text-center text-[10.5px] font-semibold text-[#7E22CE] group-hover:underline">
+                              Photo #{idx + 1} ↗
+                            </span>
                           </a>
                         ))}
                       </div>
@@ -164,6 +179,7 @@ export function GovtReportsInspectionsModule({
                   <th className="py-2 pr-3">Verified</th>
                   <th className="py-2 pr-3">Diff</th>
                   <th className="py-2 pr-3">Outcome</th>
+                  <th className="py-2 pr-3">Evidence</th>
                   <th className="py-2 text-right">Action</th>
                 </tr>
               </thead>
@@ -179,6 +195,24 @@ export function GovtReportsInspectionsModule({
                       {i.discrepancy}
                     </td>
                     <td className="py-2.5 pr-3">{i.outcome}</td>
+                    <td className="py-2.5 pr-3">
+                      {i.evidence_urls?.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {i.evidence_urls.map((url, idx) => (
+                            <a key={idx} href={url} target="_blank" rel="noreferrer">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={url}
+                                alt={`Inspection evidence ${idx + 1}`}
+                                className="h-12 w-12 rounded-lg border border-[#E5DAF0] object-cover"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#9A89AA]">—</span>
+                      )}
+                    </td>
                     <td className="py-2.5 text-right">
                       {i.review_status === "Submitted" ? (
                         <button
@@ -202,7 +236,7 @@ export function GovtReportsInspectionsModule({
                 ))}
                 {ops.inspectionReports.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-[#7C718D]">
+                    <td colSpan={9} className="py-8 text-center text-[#7C718D]">
                       No inspection reports submitted yet.
                     </td>
                   </tr>
