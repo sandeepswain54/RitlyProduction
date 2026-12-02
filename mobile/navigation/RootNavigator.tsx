@@ -19,6 +19,7 @@ import { LoginScreen } from "../screens/auth/LoginScreen";
 import { ForgotPasswordScreen } from "../screens/auth/ForgotPasswordScreen";
 import { PublicAwarenessScreen } from "../screens/public/PublicAwarenessScreen";
 import { LearnAndPlayScreen } from "../screens/public/LearnAndPlayScreen";
+import { HumanAICompanionScreen } from "../screens/public/HumanAICompanionScreen";
 
 // Shared
 import { ProfileScreen } from "../screens/shared/ProfileScreen";
@@ -670,6 +671,7 @@ export function RootNavigator() {
           <Stack.Screen name="Welcome" component={WelcomeScreen} />
           <Stack.Screen name="PublicAwareness" component={PublicAwarenessScreen} />
           <Stack.Screen name="LearnAndPlay" component={LearnAndPlayScreen} />
+          <Stack.Screen name="HumanAICompanion" component={HumanAICompanionScreen} />
           <Stack.Screen name="OrgSelect" component={OrgSelectScreen} />
           <Stack.Screen name="RoleSelect" component={RoleSelectScreen} />
           <Stack.Screen name="Login" component={LoginScreen} />

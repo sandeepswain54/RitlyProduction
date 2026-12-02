@@ -339,6 +339,27 @@ export function LearnAndPlayScreen({ navigation }: { navigation: any }) {
               <Ionicons name="game-controller" size={44} color={COLORS.white} />
             </LinearGradient>
 
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => {
+                stopSpeech();
+                navigation.navigate("HumanAICompanion");
+              }}
+              style={{ marginBottom: 14 }}
+            >
+              <LinearGradient colors={["#EC4899", "#9333EA"]} style={styles.heroCard}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.heroTitle, { fontSize: 18 }]}>
+                    Talk to Riya (Live AI Companion) 🎙️
+                  </Text>
+                  <Text style={styles.heroSub}>
+                    Ask menstrual health questions by voice in English, हिन्दी, or ଓଡ଼ିଆ!
+                  </Text>
+                </View>
+                <Ionicons name="mic-circle" size={42} color={COLORS.white} />
+              </LinearGradient>
+            </TouchableOpacity>
+
             <Text style={styles.sectionTitle}>3D Interactive Games & Activities</Text>
             <View style={styles.grid}>
               {[

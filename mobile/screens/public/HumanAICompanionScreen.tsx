@@ -1,0 +1,475 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Animated,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Audio } from "expo-av";
+import * as Speech from "expo-speech";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { LANG_OPTIONS } from "../../constants/learnGamesData";
+import type { GameLang } from "../../utils/speech";
+
+const GREETINGS: Record<GameLang, string> = {
+  en: "Hi! I am Riya. Ask me anything about periods, reusable pads, or hygiene!",
+  hi: "नमस्ते! मैं रिया हूँ। पीरियड्स, रीयूज़ेबल पैड या स्वच्छता के बारे में कुछ भी पूछें!",
+  or: "ନମସ୍କାର! ମୁଁ ରିୟା। ଋତୁସ୍ରାବ, ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ ପ୍ୟାଡ୍ କିମ୍ବା ସ୍ୱଚ୍ଛତା ବିଷୟରେ ପଚାରନ୍ତୁ!",
+};
+
+const PLACEHOLDERS: Record<GameLang, string> = {
+  en: "Type or tap mic to speak...",
+  hi: "लिखें या बोलने के लिए माइक दबाएं...",
+  or: "ଲେଖନ୍ତୁ କିମ୍ବା କହିବା ପାଇଁ ମାଇକ୍ ଦବାନ୍ତୁ...",
+};
+
+const LOCALES: Record<GameLang, string> = {
+  en: "en-IN",
+  hi: "hi-IN",
+  or: "or-IN",
+};
+
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://ritlyproduction.vercel.app";
+
+async function uriToBase64(uri: string): Promise<string> {
+  const res = await fetch(uri);
+  const blob = await res.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = String(reader.result || "");
+      const idx = result.indexOf(",");
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
+  const [lang, setLang] = useState<GameLang>("en");
+  const [soundOn, setSoundOn] = useState(true);
+  const [aiMessage, setAiMessage] = useState(GREETINGS.en);
+  const [inputText, setInputText] = useState("");
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [mouthOpen, setMouthOpen] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const recordingRef = useRef<Audio.Recording | null>(null);
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const breathAnim = useRef(new Animated.Value(1)).current;
+
+  // Subtle idle breathing animation
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breathAnim, { toValue: 1.015, duration: 2200, useNativeDriver: true }),
+        Animated.timing(breathAnim, { toValue: 1, duration: 2200, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      Speech.stop();
+    };
+  }, [breathAnim]);
+
+  // Real-time lip-sync mouth movement while speaking
+  useEffect(() => {
+    if (!isSpeaking) {
+      setMouthOpen(false);
+      return;
+    }
+    const interval = setInterval(() => {
+      setMouthOpen((m) => !m);
+    }, 145);
+    return () => clearInterval(interval);
+  }, [isSpeaking]);
+
+  // Mic listening pulse ring
+  useEffect(() => {
+    if (!isListening) {
+      pulseAnim.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.24, duration: 550, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 550, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isListening, pulseAnim]);
+
+  const speakText = (text: string, targetLang: GameLang) => {
+    Speech.stop();
+    if (!soundOn || !text.trim()) {
+      setIsSpeaking(false);
+      return;
+    }
+    setIsSpeaking(true);
+    Speech.speak(text, {
+      language: LOCALES[targetLang] || "en-IN",
+      rate: 0.94,
+      pitch: 1.06,
+      onDone: () => setIsSpeaking(false),
+      onStopped: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
+  };
+
+  useEffect(() => {
+    const greet = GREETINGS[lang];
+    setAiMessage(greet);
+    speakText(greet, lang);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+
+  const sendToAI = async (payload: { text?: string; audioBase64?: string }) => {
+    setIsAnalyzing(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/ai/companion`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language: lang,
+          text: payload.text,
+          audioBase64: payload.audioBase64,
+          mimeType: "audio/mp4",
+        }),
+      });
+      const json = await res.json();
+      if (json.transcript) {
+        setInputText(json.transcript);
+      }
+      const reply = json.reply || GREETINGS[lang];
+      setAiMessage(reply);
+      speakText(reply, lang);
+    } catch {
+      Alert.alert("Connection Error", "Could not reach AI Companion. Check your internet connection.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleMicPress = async () => {
+    if (isAnalyzing) return;
+
+    if (isListening && recordingRef.current) {
+      // Stop recording and send to Gemini
+      setIsListening(false);
+      try {
+        await recordingRef.current.stopAndUnloadAsync();
+        const uri = recordingRef.current.getURI();
+        recordingRef.current = null;
+        if (uri) {
+          const base64 = await uriToBase64(uri);
+          await sendToAI({ audioBase64: base64 });
+        }
+      } catch {
+        Alert.alert("Audio Error", "Could not process voice recording.");
+      }
+      return;
+    }
+
+    // Start recording
+    Speech.stop();
+    setIsSpeaking(false);
+    const perm = await Audio.requestPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert("Microphone Permission", "Please allow microphone access to speak with Riya.");
+      return;
+    }
+
+    try {
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
+      const { recording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      recordingRef.current = recording;
+      setIsListening(true);
+    } catch {
+      Alert.alert("Mic Error", "Could not start microphone recording.");
+    }
+  };
+
+  const handleSendText = () => {
+    if (!inputText.trim() || isAnalyzing) return;
+    const q = inputText.trim();
+    void sendToAI({ text: q });
+  };
+
+  return (
+    <View style={styles.root}>
+      {/* Realistic Full-Bleed Human AI Portrait with Lip-Sync Frame Switching */}
+      <Animated.View style={[styles.avatarWrap, { transform: [{ scale: breathAnim }] }]}>
+        <Image
+          source={require("../../assets/ai-avatar-idle.jpg")}
+          style={styles.avatarImg}
+          resizeMode="cover"
+        />
+        <Image
+          source={require("../../assets/ai-avatar-speaking.jpg")}
+          style={[styles.avatarImg, styles.avatarOverlay, { opacity: mouthOpen ? 1 : 0 }]}
+          resizeMode="cover"
+        />
+      </Animated.View>
+
+      {/* Top Gradient Vignette + Controls */}
+      <LinearGradient
+        colors={["rgba(30,17,42,0.55)", "transparent", "rgba(30,17,42,0.75)"]}
+        style={styles.vignette}
+      >
+        <SafeAreaView style={styles.safe}>
+          {/* Top Bar */}
+          <View style={styles.topBar}>
+            <TouchableOpacity
+              onPress={() => {
+                Speech.stop();
+                navigation.goBack();
+              }}
+              style={styles.circleBtn}
+            >
+              <Ionicons name="chevron-back" size={20} color={COLORS.text} />
+            </TouchableOpacity>
+
+            <View style={styles.logoPill}>
+              <Image
+                source={require("../../assets/ritly-logo.jpg")}
+                style={styles.logoImg}
+                resizeMode="contain"
+              />
+            </View>
+
+            <TouchableOpacity
+              onPress={() => {
+                if (soundOn) Speech.stop();
+                setSoundOn((s) => !s);
+              }}
+              style={styles.circleBtn}
+            >
+              <Ionicons
+                name={soundOn ? "volume-high" : "volume-mute"}
+                size={19}
+                color={COLORS.primary}
+              />
+            </TouchableOpacity>
+          </View>
+
+          {/* Language Selector */}
+          <View style={styles.langPillRow}>
+            {LANG_OPTIONS.map((l) => {
+              const active = lang === l.code;
+              return (
+                <TouchableOpacity
+                  key={l.code}
+                  onPress={() => setLang(l.code)}
+                  style={[styles.langChip, active && styles.langChipActive]}
+                >
+                  <Text style={[styles.langTxt, active && styles.langTxtActive]}>
+                    {l.native}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <View style={{ flex: 1 }} />
+
+          {/* Bottom Interactive HUD */}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            style={styles.bottomHud}
+          >
+            {/* AI Speech Bubble */}
+            <View style={styles.speechBubble}>
+              <Ionicons
+                name={isSpeaking ? "pulse" : "sparkles"}
+                size={20}
+                color={COLORS.primary}
+              />
+              <Text style={styles.speechText}>{aiMessage}</Text>
+              <TouchableOpacity onPress={() => speakText(aiMessage, lang)}>
+                <Ionicons name="volume-high" size={20} color={COLORS.primary} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Glowing Mic Button */}
+            <View style={styles.micSection}>
+              <Animated.View
+                style={[styles.pulseRing, { transform: [{ scale: pulseAnim }] }]}
+              >
+                <TouchableOpacity activeOpacity={0.85} onPress={handleMicPress}>
+                  <LinearGradient
+                    colors={isListening ? ["#EF4444", "#EC4899"] : ["#EC4899", "#9333EA"]}
+                    style={styles.micBtn}
+                  >
+                    {isAnalyzing ? (
+                      <ActivityIndicator color={COLORS.white} size="large" />
+                    ) : (
+                      <Ionicons
+                        name={isListening ? "stop" : "mic"}
+                        size={32}
+                        color={COLORS.white}
+                      />
+                    )}
+                  </LinearGradient>
+                </TouchableOpacity>
+              </Animated.View>
+              <Text style={styles.micStatus}>
+                {isAnalyzing
+                  ? "Analyzing..."
+                  : isListening
+                  ? "Listening... Tap to Send"
+                  : isSpeaking
+                  ? "Riya is speaking..."
+                  : "Tap Mic to Ask"}
+              </Text>
+            </View>
+
+            {/* Bottom Text Input Bar */}
+            <View style={styles.inputBar}>
+              <Ionicons name="chatbubble-outline" size={18} color={COLORS.primary} />
+              <TextInput
+                value={inputText}
+                onChangeText={setInputText}
+                placeholder={PLACEHOLDERS[lang]}
+                placeholderTextColor={COLORS.textLight}
+                style={styles.input}
+                onSubmitEditing={handleSendText}
+              />
+              <TouchableOpacity onPress={handleSendText} style={styles.sendBtn}>
+                <Ionicons name="send" size={16} color={COLORS.white} />
+              </TouchableOpacity>
+            </View>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </LinearGradient>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: "#1E112A" },
+  avatarWrap: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  avatarImg: { width: "100%", height: "100%" },
+  avatarOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  vignette: { flex: 1 },
+  safe: { flex: 1, paddingHorizontal: SPACING.lg, paddingBottom: 14 },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 4,
+  },
+  circleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoPill: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+  },
+  logoImg: { width: 120, height: 28 },
+  langPillRow: {
+    flexDirection: "row",
+    alignSelf: "center",
+    backgroundColor: "rgba(255,255,255,0.92)",
+    borderRadius: RADIUS.full,
+    padding: 4,
+    gap: 4,
+    marginTop: 10,
+  },
+  langChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+  },
+  langChipActive: { backgroundColor: COLORS.primary },
+  langTxt: { fontSize: 12.5, fontWeight: "700", color: COLORS.text },
+  langTxtActive: { color: COLORS.white },
+  bottomHud: { gap: 14 },
+  speechBubble: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "rgba(255,255,255,0.96)",
+    borderRadius: RADIUS.xl,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  speechText: {
+    flex: 1,
+    fontSize: 14.5,
+    fontWeight: "800",
+    color: COLORS.text,
+    lineHeight: 20,
+  },
+  micSection: { alignItems: "center", gap: 6 },
+  pulseRing: {
+    padding: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(236,72,153,0.28)",
+  },
+  micBtn: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: COLORS.accent,
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    elevation: 8,
+  },
+  micStatus: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: "800",
+    textShadowColor: "rgba(0,0,0,0.6)",
+    textShadowRadius: 4,
+  },
+  inputBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.96)",
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 14,
+    height: 48,
+    gap: 8,
+  },
+  input: { flex: 1, fontSize: 14, color: COLORS.text, fontWeight: "600" },
+  sendBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
