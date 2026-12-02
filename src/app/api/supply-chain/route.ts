@@ -46,6 +46,7 @@ export async function GET() {
     consultationsRes,
     grievancesRes,
     partnersRes,
+    contractsRes,
   ] = await Promise.all([
     supabase.from("products").select("*").order("created_at", { ascending: false }),
     supabase.from("batches").select("*").order("created_at", { ascending: false }),
@@ -59,8 +60,9 @@ export async function GET() {
     supabase.from("grievances").select("*").order("created_at", { ascending: false }),
     supabase
       .from("organizations")
-      .select("id, org_name, org_type, district, state, status")
+      .select("id, org_name, org_type, district, state, status, registration_no, contact_person, phone")
       .eq("status", "approved"),
+    supabase.from("contracts").select("*").order("created_at", { ascending: false }),
   ]);
 
   return NextResponse.json({
@@ -75,6 +77,7 @@ export async function GET() {
     consultations: consultationsRes.data ?? [],
     grievances: grievancesRes.data ?? [],
     partners: partnersRes.data ?? [],
+    contracts: contractsRes.data ?? [],
   });
 }
 
@@ -484,6 +487,37 @@ export async function POST(request: Request) {
             description: payload.description,
             priority: payload.priority || "Normal",
             status: "Open",
+          })
+          .select()
+          .single();
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ data });
+      }
+
+      case "create_govt_contract": {
+        const contract_number =
+          payload.contract_number?.trim() ||
+          `CTR-2026-${Math.floor(100 + Math.random() * 899)}`;
+        const agreedQty = Number(payload.agreed_quantity || 0);
+        const unitPrice = Number(payload.unit_price || 20);
+        const { data, error } = await supabase
+          .from("contracts")
+          .insert({
+            company_id: payload.company_id || actorOrgId,
+            contract_number,
+            buyer_name: payload.buyer_name,
+            buyer_type: "Government",
+            contract_type: payload.contract_type || "Annual Supply",
+            start_date: payload.start_date,
+            end_date: payload.end_date,
+            products_covered: payload.products_covered,
+            agreed_quantity: agreedQty,
+            unit_price: unitPrice,
+            total_value: Number(payload.total_value || agreedQty * unitPrice),
+            payment_terms: payload.payment_terms || "30 days from delivery",
+            delivery_conditions: payload.delivery_conditions || "Warehouse Delivery",
+            document_url: payload.document_url || "",
+            status: "Active",
           })
           .select()
           .single();

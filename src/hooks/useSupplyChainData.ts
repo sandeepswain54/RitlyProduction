@@ -15,6 +15,8 @@ import type {
   WarehouseStockRecord,
 } from "@/types/supplyChain";
 
+import type { ContractRecord } from "@/types/companyPortal";
+
 export interface PartnerOrg {
   id: string;
   org_name: string;
@@ -22,6 +24,9 @@ export interface PartnerOrg {
   district: string;
   state: string;
   status: string;
+  registration_no?: string;
+  contact_person?: string;
+  phone?: string;
 }
 
 export interface SupplyChainState {
@@ -36,6 +41,7 @@ export interface SupplyChainState {
   consultations: ConsultationRecord[];
   grievances: GrievanceRecord[];
   partners: PartnerOrg[];
+  contracts: ContractRecord[];
 }
 
 const EMPTY_STATE: SupplyChainState = {
@@ -50,6 +56,7 @@ const EMPTY_STATE: SupplyChainState = {
   consultations: [],
   grievances: [],
   partners: [],
+  contracts: [],
 };
 
 export function useSupplyChainData() {
