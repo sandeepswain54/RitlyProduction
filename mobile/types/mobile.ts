@@ -268,7 +268,7 @@ export interface QualityInspectionRecord {
   test_parameters: string;
   expected_spec: string;
   actual_result: string;
-  result: "Pass" | "Fail" | "Pending";
+  result: "Pass" | "Fail" | "In Progress";
   quality_officer: string;
   remarks: string;
   report_url: string;

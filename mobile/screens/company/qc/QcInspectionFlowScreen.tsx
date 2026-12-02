@@ -95,7 +95,7 @@ export function QcInspectionFlowScreen({
       }
 
       const dbResult =
-        decision === "Approved" ? "Pass" : decision === "Rejected" ? "Fail" : "Pending";
+        decision === "Approved" ? "Pass" : decision === "Rejected" ? "Fail" : "In Progress";
       const nextQualityStatus =
         decision === "Approved"
           ? "Approved"

@@ -34,7 +34,7 @@ export function QcHistoryScreen({
               <Card key={q.id}>
                 <View style={styles.rowBetween}>
                   <Text style={styles.code}>{q.batch_no}</Text>
-                  <StatusBadge label={q.result === "Pass" ? "Approved" : q.result === "Fail" ? "Rejected" : "Pending"} />
+                  <StatusBadge label={q.result === "Pass" ? "Approved" : q.result === "Fail" ? "Rejected" : "Reinspection"} />
                 </View>
                 <Text style={styles.name}>{q.product_name}</Text>
                 <Text style={styles.meta}>
