@@ -8,6 +8,7 @@ import { COLORS } from "../constants/theme";
 import { useAuth } from "../contexts/AuthContext";
 import { useMobileData } from "../hooks/useMobileData";
 import { useCompanyMobileData } from "../hooks/useCompanyMobileData";
+import { useOrgMobileData } from "../hooks/useOrgMobileData";
 
 // Auth & Public
 import { SplashScreen } from "../screens/auth/SplashScreen";
@@ -57,6 +58,24 @@ import { DispatchDashboardScreen } from "../screens/company/dispatch/DispatchDas
 import { DispatchOrdersScreen } from "../screens/company/dispatch/DispatchOrdersScreen";
 import { DispatchFlowScreen } from "../screens/company/dispatch/DispatchFlowScreen";
 import { DispatchHistoryScreen } from "../screens/company/dispatch/DispatchHistoryScreen";
+
+// Educational Institution
+import { InstitutionRoleDashboardScreen } from "../screens/org/institution/InstitutionRoleDashboardScreen";
+import { InstitutionReceiveSupplyScreen } from "../screens/org/institution/InstitutionReceiveSupplyScreen";
+import { InstitutionDistributionScreen } from "../screens/org/institution/InstitutionDistributionScreen";
+import { InstitutionStockScreen } from "../screens/org/institution/InstitutionStockScreen";
+
+// Warehouse
+import { WarehouseRoleDashboardScreen } from "../screens/org/warehouse/WarehouseRoleDashboardScreen";
+import { WarehouseReceiveGoodsScreen } from "../screens/org/warehouse/WarehouseReceiveGoodsScreen";
+import { WarehouseStockUpdateScreen } from "../screens/org/warehouse/WarehouseStockUpdateScreen";
+import { WarehousePickingDispatchScreen } from "../screens/org/warehouse/WarehousePickingDispatchScreen";
+
+// Logistic Partner
+import { LogisticsRoleDashboardScreen } from "../screens/org/logistics/LogisticsRoleDashboardScreen";
+import { LogisticsTripScreen } from "../screens/org/logistics/LogisticsTripScreen";
+import { LogisticsDeliveryConfirmScreen } from "../screens/org/logistics/LogisticsDeliveryConfirmScreen";
+import { LogisticsFleetScreen } from "../screens/org/logistics/LogisticsFleetScreen";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -470,8 +489,150 @@ function CompanyAuthenticatedApp() {
   );
 }
 
+function InstitutionTabs({ data, refreshing, onRefresh, reload }: any) {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarStyle: { borderTopColor: COLORS.border, backgroundColor: COLORS.white },
+        tabBarIcon: ({ color, size }) => {
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: "home",
+            Stock: "cube",
+            History: "hand-left",
+            Profile: "person",
+          };
+          return <Ionicons name={map[route.name] || "ellipse"} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home">
+        {(props) => <InstitutionRoleDashboardScreen {...props} data={data} refreshing={refreshing} onRefresh={onRefresh} />}
+      </Tab.Screen>
+      <Tab.Screen name="Stock">
+        {() => <InstitutionStockScreen data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+      </Tab.Screen>
+      <Tab.Screen name="History">
+        {(props) => <InstitutionDistributionScreen {...props} reload={reload} />}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+}
+
+function WarehouseTabs({ data, refreshing, onRefresh, reload }: any) {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarStyle: { borderTopColor: COLORS.border, backgroundColor: COLORS.white },
+        tabBarIcon: ({ color, size }) => {
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: "home",
+            Tasks: "barcode",
+            Stock: "layers",
+            Profile: "person",
+          };
+          return <Ionicons name={map[route.name] || "ellipse"} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home">
+        {(props) => <WarehouseRoleDashboardScreen {...props} data={data} refreshing={refreshing} onRefresh={onRefresh} />}
+      </Tab.Screen>
+      <Tab.Screen name="Tasks">
+        {() => <WarehousePickingDispatchScreen data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+      </Tab.Screen>
+      <Tab.Screen name="Stock">
+        {() => <WarehouseStockUpdateScreen data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+}
+
+function LogisticsTabs({ data, refreshing, onRefresh, reload }: any) {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarStyle: { borderTopColor: COLORS.border, backgroundColor: COLORS.white },
+        tabBarIcon: ({ color, size }) => {
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: "home",
+            Trips: "navigate",
+            Fleet: "car",
+            Profile: "person",
+          };
+          return <Ionicons name={map[route.name] || "ellipse"} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home">
+        {(props) => <LogisticsRoleDashboardScreen {...props} data={data} refreshing={refreshing} onRefresh={onRefresh} />}
+      </Tab.Screen>
+      <Tab.Screen name="Trips">
+        {(props) => <LogisticsTripScreen {...props} data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+      </Tab.Screen>
+      <Tab.Screen name="Fleet">
+        {() => <LogisticsFleetScreen data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+}
+
+function OrgAuthenticatedApp() {
+  const { orgEmployee } = useAuth();
+  const { data, refreshing, onRefresh, reload } = useOrgMobileData();
+
+  if (!orgEmployee) return null;
+
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {orgEmployee.org_type === "institution" && (
+        <Stack.Screen name="InstitutionRoot">
+          {() => <InstitutionTabs data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+        </Stack.Screen>
+      )}
+      {orgEmployee.org_type === "warehouse" && (
+        <Stack.Screen name="WarehouseRoot">
+          {() => <WarehouseTabs data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+        </Stack.Screen>
+      )}
+      {orgEmployee.org_type === "logistics" && (
+        <Stack.Screen name="LogisticsRoot">
+          {() => <LogisticsTabs data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+        </Stack.Screen>
+      )}
+
+      <Stack.Screen name="InstitutionReceiveSupply">
+        {(props) => <InstitutionReceiveSupplyScreen {...props} reload={reload} />}
+      </Stack.Screen>
+      <Stack.Screen name="InstitutionDistribution">
+        {(props) => <InstitutionDistributionScreen {...props} reload={reload} />}
+      </Stack.Screen>
+      <Stack.Screen name="WarehouseReceiveGoods">
+        {(props) => <WarehouseReceiveGoodsScreen {...props} reload={reload} />}
+      </Stack.Screen>
+      <Stack.Screen name="LogisticsDeliveryConfirm">
+        {(props) => <LogisticsDeliveryConfirmScreen {...props} reload={reload} />}
+      </Stack.Screen>
+      <Stack.Screen name="Notifications">
+        {() => <NotificationsScreen notifications={data.notifications} refreshing={refreshing} onRefresh={onRefresh} />}
+      </Stack.Screen>
+    </Stack.Navigator>
+  );
+}
+
 export function RootNavigator() {
-  const { employee, companyEmployee, loading } = useAuth();
+  const { employee, companyEmployee, orgEmployee, loading } = useAuth();
   const [showSplash, setShowSplash] = useState(true);
 
   if (showSplash) {
@@ -499,6 +660,8 @@ export function RootNavigator() {
         <AuthenticatedApp />
       ) : companyEmployee ? (
         <CompanyAuthenticatedApp />
+      ) : orgEmployee ? (
+        <OrgAuthenticatedApp />
       ) : (
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Welcome" component={WelcomeScreen} />

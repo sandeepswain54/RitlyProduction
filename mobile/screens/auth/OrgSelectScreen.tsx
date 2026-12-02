@@ -31,9 +31,10 @@ const ORGANIZATIONS: {
   {
     id: "edu",
     title: "Educational Institution",
-    subtitle: "Schools, colleges & hostels",
+    subtitle: "Institution Coordinator, Hostel Warden & Distribution Staff",
     icon: "school",
-    enabled: false,
+    enabled: true,
+    orgType: "institution",
   },
   {
     id: "health",
@@ -53,16 +54,18 @@ const ORGANIZATIONS: {
   {
     id: "warehouse",
     title: "Warehouse",
-    subtitle: "Storage & stock allocation",
+    subtitle: "Receiving, Inventory, Picker/Packer & Dispatch",
     icon: "cube",
-    enabled: false,
+    enabled: true,
+    orgType: "warehouse",
   },
   {
     id: "logistics",
     title: "Logistic Partner",
-    subtitle: "Fleet & delivery tracking",
+    subtitle: "Driver, Delivery Agent & Fleet Supervisor",
     icon: "car",
-    enabled: false,
+    enabled: true,
+    orgType: "logistics",
   },
 ];
 

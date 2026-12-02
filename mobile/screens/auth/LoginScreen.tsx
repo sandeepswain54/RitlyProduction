@@ -18,7 +18,14 @@ import { useAuth } from "../../contexts/AuthContext";
 
 export function LoginScreen({ navigation }: { navigation: any }) {
   const { signIn, selectedOrg, selectedUiRole } = useAuth();
-  const isCompany = selectedOrg === "company";
+  const orgLabels: Record<string, string> = {
+    government: "Government Department",
+    company: "Company / Manufacturer",
+    institution: "Educational Institution",
+    warehouse: "Warehouse",
+    logistics: "Logistic Partner",
+  };
+  const orgLabel = orgLabels[selectedOrg || "government"] || "Organization";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -60,7 +67,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             <Text style={styles.brandTitle}>RitlyProduction</Text>
             <Text style={styles.loginTitle}>Login</Text>
             <Text style={styles.loginSub}>
-              Sign in to your {isCompany ? "Company / Manufacturer" : "Government Department"} account
+              Sign in to your {orgLabel} account
               {selectedUiRole ? ` (${selectedUiRole})` : ""}
             </Text>
           </View>

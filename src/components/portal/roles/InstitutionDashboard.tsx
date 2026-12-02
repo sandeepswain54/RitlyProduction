@@ -11,13 +11,17 @@ import {
   Plus,
   Settings,
   ShoppingCart,
+  UserCheck,
   Users,
 } from "lucide-react";
 import type { OrganizationRecord } from "@/types/organization";
 import { useSupplyChainData } from "@/hooks/useSupplyChainData";
+import { useOrgOperations } from "@/hooks/useOrgOperations";
 import { PortalLayout, type PortalNavItem } from "@/components/portal/PortalLayout";
 import { OpenStreetMapView } from "@/components/shared/OpenStreetMapView";
 import { RoleReportsModule } from "@/components/shared/RoleReportsModule";
+import { OrgEmployeesModule } from "@/components/portal/roles/shared/OrgEmployeesModule";
+import { OrgMobileOpsPanel } from "@/components/portal/roles/shared/OrgMobileOpsPanel";
 
 const NAV_ITEMS: PortalNavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
@@ -25,6 +29,7 @@ const NAV_ITEMS: PortalNavItem[] = [
   { id: "track", label: "Track Orders", icon: MapPin },
   { id: "inventory", label: "Inventory & Stock", icon: Box },
   { id: "beneficiaries", label: "Beneficiary Management", icon: Users },
+  { id: "employees", label: "Employees & Staff", icon: UserCheck },
   { id: "reports", label: "Reports & Feedback", icon: BarChart3 },
   { id: "grievance", label: "Grievance & Support", icon: HelpCircle },
   { id: "settings", label: "Settings & Profile", icon: Settings },
@@ -38,6 +43,7 @@ export function InstitutionDashboard({
   onSignOut: () => void;
 }) {
   const { data, runAction } = useSupplyChainData();
+  const { ops, runOp } = useOrgOperations("institution");
   const [activeTab, setActiveTab] = useState("dashboard");
   const [busy, setBusy] = useState(false);
 
@@ -388,6 +394,13 @@ export function InstitutionDashboard({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {activeTab === "employees" && (
+        <div className="space-y-4">
+          <OrgEmployeesModule orgType="institution" ops={ops} runOp={runOp} />
+          <OrgMobileOpsPanel orgType="institution" ops={ops} runOp={runOp} />
         </div>
       )}
 

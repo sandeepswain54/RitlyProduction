@@ -149,7 +149,43 @@ export interface NotificationItem {
 // Company / Manufacturer Types (Extension to existing mobile app)
 // ============================================================================
 
-export type SelectedOrgType = "government" | "company";
+export type SelectedOrgType =
+  | "government"
+  | "company"
+  | "institution"
+  | "warehouse"
+  | "logistics";
+
+export type OrgEmployeeRole =
+  | "Institution Coordinator"
+  | "Hostel Warden"
+  | "Distribution Staff"
+  | "Receiving Operator"
+  | "Inventory Operator"
+  | "Picker / Packer"
+  | "Dispatch Operator"
+  | "Driver"
+  | "Delivery Agent"
+  | "Fleet Supervisor";
+
+export interface OrgEmployee {
+  id: string;
+  auth_user_id: string | null;
+  org_id: string;
+  org_type: "institution" | "warehouse" | "logistics";
+  employee_id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  designation: string;
+  role: OrgEmployeeRole;
+  department_unit: string;
+  assigned_location: string;
+  reporting_manager: string;
+  joining_date: string;
+  is_active: boolean;
+  created_at: string;
+}
 
 export type CompanyRole = "Production Operator" | "QC Inspector" | "Dispatch Staff";
 

@@ -6,6 +6,8 @@ import type {
   CompanyRole,
   GovtEmployee,
   GovtRole,
+  OrgEmployee,
+  OrgEmployeeRole,
   SelectedOrgType,
 } from "../types/mobile";
 
@@ -13,11 +15,12 @@ interface AuthContextValue {
   session: Session | null;
   employee: GovtEmployee | null;
   companyEmployee: CompanyEmployee | null;
+  orgEmployee: OrgEmployee | null;
   loading: boolean;
   selectedOrg: SelectedOrgType | null;
   setSelectedOrg: (org: SelectedOrgType | null) => void;
-  selectedUiRole: GovtRole | CompanyRole | null;
-  setSelectedUiRole: (role: GovtRole | CompanyRole | null) => void;
+  selectedUiRole: GovtRole | CompanyRole | OrgEmployeeRole | null;
+  setSelectedUiRole: (role: GovtRole | CompanyRole | OrgEmployeeRole | null) => void;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
@@ -38,96 +41,112 @@ const VALID_COMPANY_ROLES: CompanyRole[] = [
   "Dispatch Staff",
 ];
 
+const VALID_ORG_ROLES: OrgEmployeeRole[] = [
+  "Institution Coordinator",
+  "Hostel Warden",
+  "Distribution Staff",
+  "Receiving Operator",
+  "Inventory Operator",
+  "Picker / Packer",
+  "Dispatch Operator",
+  "Driver",
+  "Delivery Agent",
+  "Fleet Supervisor",
+];
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [employee, setEmployee] = useState<GovtEmployee | null>(null);
   const [companyEmployee, setCompanyEmployee] = useState<CompanyEmployee | null>(null);
+  const [orgEmployee, setOrgEmployee] = useState<OrgEmployee | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedOrg, setSelectedOrg] = useState<SelectedOrgType | null>(null);
-  const [selectedUiRole, setSelectedUiRole] = useState<GovtRole | CompanyRole | null>(null);
+  const [selectedUiRole, setSelectedUiRole] = useState<
+    GovtRole | CompanyRole | OrgEmployeeRole | null
+  >(null);
 
-  const loadEmployeeProfile = useCallback(async (activeSession: Session | null) => {
-    if (!activeSession?.user) {
-      setEmployee(null);
-      setCompanyEmployee(null);
-      return null;
-    }
-
-    // 1. Check Government Employee directory
-    const { data: govtData, error: govtErr } = await supabase
-      .from("govt_employees")
-      .select("*")
-      .eq("auth_user_id", activeSession.user.id)
-      .maybeSingle();
-
-    if (govtErr) {
-      throw new Error(govtErr.message);
-    }
-
-    const govtEmp = govtData as GovtEmployee | null;
-    if (govtEmp) {
-      if (!govtEmp.is_active) {
-        await supabase.auth.signOut();
-        setEmployee(null);
-        setCompanyEmployee(null);
-        throw new Error(
-          "Your Government employee account is currently deactivated. Contact your Government Admin."
-        );
-      }
-      if (!VALID_GOVT_ROLES.includes(govtEmp.role)) {
-        await supabase.auth.signOut();
-        setEmployee(null);
-        setCompanyEmployee(null);
-        throw new Error("Unauthorized role for the Government mobile application.");
-      }
-      setCompanyEmployee(null);
-      setEmployee(govtEmp);
-      return govtEmp;
-    }
-
-    // 2. Check Company / Manufacturer Employee directory
-    const { data: compData, error: compErr } = await supabase
-      .from("company_employees")
-      .select("*")
-      .eq("auth_user_id", activeSession.user.id)
-      .maybeSingle();
-
-    if (compErr) {
-      throw new Error(compErr.message);
-    }
-
-    const compEmp = compData as CompanyEmployee | null;
-    if (compEmp) {
-      if (!compEmp.is_active) {
-        await supabase.auth.signOut();
-        setEmployee(null);
-        setCompanyEmployee(null);
-        throw new Error(
-          "Your Company employee account is currently deactivated. Contact your Company Admin."
-        );
-      }
-      if (!VALID_COMPANY_ROLES.includes(compEmp.role)) {
-        await supabase.auth.signOut();
-        setEmployee(null);
-        setCompanyEmployee(null);
-        throw new Error("Unauthorized role for the Company mobile application.");
-      }
-      setEmployee(null);
-      setCompanyEmployee(compEmp);
-      return compEmp;
-    }
-
-    await supabase.auth.signOut();
+  const clearAllProfiles = useCallback(() => {
     setEmployee(null);
     setCompanyEmployee(null);
-    throw new Error(
-      "No active Government or Company employee profile found for this account."
-    );
+    setOrgEmployee(null);
   }, []);
+
+  const loadEmployeeProfile = useCallback(
+    async (activeSession: Session | null) => {
+      if (!activeSession?.user) {
+        clearAllProfiles();
+        return null;
+      }
+
+      // 1. Government Employee directory
+      const { data: govtData, error: govtErr } = await supabase
+        .from("govt_employees")
+        .select("*")
+        .eq("auth_user_id", activeSession.user.id)
+        .maybeSingle();
+      if (govtErr) throw new Error(govtErr.message);
+
+      const govtEmp = govtData as GovtEmployee | null;
+      if (govtEmp) {
+        if (!govtEmp.is_active || !VALID_GOVT_ROLES.includes(govtEmp.role)) {
+          await supabase.auth.signOut();
+          clearAllProfiles();
+          throw new Error("Your Government account is inactive or unauthorized.");
+        }
+        clearAllProfiles();
+        setEmployee(govtEmp);
+        return govtEmp;
+      }
+
+      // 2. Company / Manufacturer Employee directory
+      const { data: compData, error: compErr } = await supabase
+        .from("company_employees")
+        .select("*")
+        .eq("auth_user_id", activeSession.user.id)
+        .maybeSingle();
+      if (compErr) throw new Error(compErr.message);
+
+      const compEmp = compData as CompanyEmployee | null;
+      if (compEmp) {
+        if (!compEmp.is_active || !VALID_COMPANY_ROLES.includes(compEmp.role)) {
+          await supabase.auth.signOut();
+          clearAllProfiles();
+          throw new Error("Your Company account is inactive or unauthorized.");
+        }
+        clearAllProfiles();
+        setCompanyEmployee(compEmp);
+        return compEmp;
+      }
+
+      // 3. Institution, Warehouse & Logistics Employee directory
+      const { data: orgData, error: orgErr } = await supabase
+        .from("org_employees")
+        .select("*")
+        .eq("auth_user_id", activeSession.user.id)
+        .maybeSingle();
+      if (orgErr) throw new Error(orgErr.message);
+
+      const orgEmp = orgData as OrgEmployee | null;
+      if (orgEmp) {
+        if (!orgEmp.is_active || !VALID_ORG_ROLES.includes(orgEmp.role)) {
+          await supabase.auth.signOut();
+          clearAllProfiles();
+          throw new Error("Your Organization employee account is inactive or unauthorized.");
+        }
+        clearAllProfiles();
+        setOrgEmployee(orgEmp);
+        return orgEmp;
+      }
+
+      await supabase.auth.signOut();
+      clearAllProfiles();
+      throw new Error("No active employee profile found for this account.");
+    },
+    [clearAllProfiles]
+  );
 
   useEffect(() => {
     let mounted = true;
-
     supabase.auth
       .getSession()
       .then(async ({ data }) => {
@@ -136,7 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           await loadEmployeeProfile(data.session);
         } catch {
-          // Session cleared if invalid/inactive
+          // Cleared if invalid
         } finally {
           if (mounted) setLoading(false);
         }
@@ -147,17 +166,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
-      if (!nextSession) {
-        setEmployee(null);
-        setCompanyEmployee(null);
-      }
+      if (!nextSession) clearAllProfiles();
     });
 
     return () => {
       mounted = false;
       sub.subscription.unsubscribe();
     };
-  }, [loadEmployeeProfile]);
+  }, [loadEmployeeProfile, clearAllProfiles]);
 
   const signIn = async (email: string, password: string) => {
     const trimmedEmail = email.trim().toLowerCase();
@@ -165,9 +181,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: trimmedEmail,
       password,
     });
-    if (error) {
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
     setSession(data.session);
     await loadEmployeeProfile(data.session);
   };
@@ -175,17 +189,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     await supabase.auth.signOut();
     setSession(null);
-    setEmployee(null);
-    setCompanyEmployee(null);
+    clearAllProfiles();
     setSelectedOrg(null);
     setSelectedUiRole(null);
   };
 
   const sendPasswordReset = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
-    if (error) {
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
   };
 
   const refreshProfile = async () => {
@@ -198,6 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         session,
         employee,
         companyEmployee,
+        orgEmployee,
         loading,
         selectedOrg,
         setSelectedOrg,

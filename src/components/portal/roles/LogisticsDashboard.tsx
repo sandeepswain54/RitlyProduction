@@ -9,12 +9,16 @@ import {
   MapPin,
   Plus,
   Truck,
+  UserCheck,
 } from "lucide-react";
 import type { OrganizationRecord } from "@/types/organization";
 import { useSupplyChainData } from "@/hooks/useSupplyChainData";
+import { useOrgOperations } from "@/hooks/useOrgOperations";
 import { PortalLayout, type PortalNavItem } from "@/components/portal/PortalLayout";
 import { OpenStreetMapView } from "@/components/shared/OpenStreetMapView";
 import { GeminiInsightsCard } from "@/components/shared/GeminiInsightsCard";
+import { OrgEmployeesModule } from "@/components/portal/roles/shared/OrgEmployeesModule";
+import { OrgMobileOpsPanel } from "@/components/portal/roles/shared/OrgMobileOpsPanel";
 
 const NAV_ITEMS: PortalNavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
@@ -22,6 +26,7 @@ const NAV_ITEMS: PortalNavItem[] = [
   { id: "tracking", label: "Live Shipment Tracking", icon: MapPin },
   { id: "fleet", label: "Vehicle & Fleet", icon: Truck },
   { id: "pod", label: "Proof of Delivery", icon: CheckCircle2 },
+  { id: "employees", label: "Employees & Staff", icon: UserCheck },
   { id: "reports", label: "Reports & Analytics", icon: BarChart3 },
 ];
 
@@ -33,6 +38,7 @@ export function LogisticsDashboard({
   onSignOut: () => void;
 }) {
   const { data, runAction } = useSupplyChainData();
+  const { ops, runOp } = useOrgOperations("logistics");
   const [activeTab, setActiveTab] = useState("dashboard");
   const [busy, setBusy] = useState(false);
 
@@ -332,6 +338,13 @@ export function LogisticsDashboard({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {activeTab === "employees" && (
+        <div className="space-y-4">
+          <OrgEmployeesModule orgType="logistics" ops={ops} runOp={runOp} />
+          <OrgMobileOpsPanel orgType="logistics" ops={ops} runOp={runOp} />
         </div>
       )}
 

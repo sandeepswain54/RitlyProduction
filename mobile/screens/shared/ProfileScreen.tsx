@@ -8,14 +8,27 @@ import { useAuth } from "../../contexts/AuthContext";
 import { formatDate } from "../../utils/format";
 
 export function ProfileScreen() {
-  const { employee, companyEmployee, signOut } = useAuth();
+  const { employee, companyEmployee, orgEmployee, signOut } = useAuth();
 
-  if (!employee && !companyEmployee) return null;
+  if (!employee && !companyEmployee && !orgEmployee) return null;
 
   const isCompany = !!companyEmployee;
-  const fullName = companyEmployee ? companyEmployee.full_name : employee!.full_name;
-  const role = companyEmployee ? companyEmployee.role : employee!.role;
-  const isActive = companyEmployee ? companyEmployee.is_active : employee!.is_active;
+  const isOrgEmp = !!orgEmployee;
+  const fullName = companyEmployee
+    ? companyEmployee.full_name
+    : orgEmployee
+    ? orgEmployee.full_name
+    : employee!.full_name;
+  const role = companyEmployee
+    ? companyEmployee.role
+    : orgEmployee
+    ? orgEmployee.role
+    : employee!.role;
+  const isActive = companyEmployee
+    ? companyEmployee.is_active
+    : orgEmployee
+    ? orgEmployee.is_active
+    : employee!.is_active;
 
   const rows = isCompany
     ? [
@@ -27,6 +40,18 @@ export function ProfileScreen() {
         { label: "Manufacturing Unit", value: companyEmployee!.manufacturing_unit },
         { label: "Joining Date", value: formatDate(companyEmployee!.joining_date) },
         { label: "Reporting Manager", value: companyEmployee!.reporting_manager },
+      ]
+    : isOrgEmp
+    ? [
+        { label: "Employee ID", value: orgEmployee!.employee_id },
+        { label: "Official Email", value: orgEmployee!.email },
+        { label: "Mobile", value: orgEmployee!.phone || "—" },
+        { label: "Organization", value: orgEmployee!.org_type.toUpperCase() },
+        { label: "Role", value: orgEmployee!.role },
+        { label: "Department / Unit", value: orgEmployee!.department_unit || "—" },
+        { label: "Assigned Location", value: orgEmployee!.assigned_location || "—" },
+        { label: "Joining Date", value: formatDate(orgEmployee!.joining_date) },
+        { label: "Reporting Manager", value: orgEmployee!.reporting_manager },
       ]
     : [
         { label: "Employee ID", value: employee!.employee_id },

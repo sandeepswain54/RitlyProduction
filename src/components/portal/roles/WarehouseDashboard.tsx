@@ -17,15 +17,19 @@ import {
   Search,
   Settings,
   Truck,
+  UserCheck,
 } from "lucide-react";
 import type { OrganizationRecord } from "@/types/organization";
 import { useSupplyChainData } from "@/hooks/useSupplyChainData";
+import { useOrgOperations } from "@/hooks/useOrgOperations";
 import { PortalLayout, type PortalNavItem } from "@/components/portal/PortalLayout";
 import { RoleReportsModule } from "@/components/shared/RoleReportsModule";
 import { WarehouseInwardModule } from "@/components/portal/roles/warehouse/WarehouseInwardModule";
 import { WarehouseStorageModule } from "@/components/portal/roles/warehouse/WarehouseStorageModule";
 import { WarehouseAllocationModule } from "@/components/portal/roles/warehouse/WarehouseAllocationModule";
 import { WarehousePickingModule } from "@/components/portal/roles/warehouse/WarehousePickingModule";
+import { OrgEmployeesModule } from "@/components/portal/roles/shared/OrgEmployeesModule";
+import { OrgMobileOpsPanel } from "@/components/portal/roles/shared/OrgMobileOpsPanel";
 
 const NAV_ITEMS: PortalNavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
@@ -37,6 +41,7 @@ const NAV_ITEMS: PortalNavItem[] = [
   { id: "returns", label: "Returns & Adjustments", icon: RotateCcw },
   { id: "expiry", label: "Expiry & Waste", icon: AlertTriangle },
   { id: "transfer", label: "Stock Transfer", icon: ArrowLeftRight },
+  { id: "employees", label: "Employees & Staff", icon: UserCheck },
   { id: "reports", label: "Reports & Analytics", icon: BarChart3 },
   { id: "setup", label: "Warehouse Setup", icon: Settings },
 ];
@@ -49,6 +54,7 @@ export function WarehouseDashboard({
   onSignOut: () => void;
 }) {
   const { data, runAction } = useSupplyChainData();
+  const { ops, runOp } = useOrgOperations("warehouse");
   const [activeTab, setActiveTab] = useState("dashboard");
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
@@ -419,6 +425,13 @@ export function WarehouseDashboard({
             <div><dt className="text-[#6E6182]">Nodal Officer</dt><dd className="font-semibold">{org.contact_person} ({org.phone})</dd></div>
             <div><dt className="text-[#6E6182]">Registration No.</dt><dd className="font-semibold">{org.registration_no}</dd></div>
           </dl>
+        </div>
+      )}
+
+      {activeTab === "employees" && (
+        <div className="space-y-4">
+          <OrgEmployeesModule orgType="warehouse" ops={ops} runOp={runOp} />
+          <OrgMobileOpsPanel orgType="warehouse" ops={ops} runOp={runOp} />
         </div>
       )}
 

@@ -1,62 +1,74 @@
 import React, { useState } from "react";
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
 import { PrimaryButton } from "../../components/UiComponents";
 import { useAuth } from "../../contexts/AuthContext";
-import type { CompanyRole, GovtRole } from "../../types/mobile";
+import type { CompanyRole, GovtRole, OrgEmployeeRole, SelectedOrgType } from "../../types/mobile";
 
-const GOVT_ROLES: {
-  role: GovtRole;
-  desc: string;
-  icon: keyof typeof Ionicons.glyphMap;
-}[] = [
-  {
-    role: "District Officer",
-    desc: "Monitor district supply, institutions, shortages & reports",
-    icon: "people-outline",
-  },
-  {
-    role: "Field Officer",
-    desc: "Visit assigned institutions, survey stock & submit field reports",
-    icon: "walk-outline",
-  },
-  {
-    role: "Inspection Officer",
-    desc: "Conduct official inspections & verify physical stock vs records",
-    icon: "clipboard-outline",
-  },
-];
+type AnyRole = GovtRole | CompanyRole | OrgEmployeeRole;
 
-const COMPANY_ROLES: {
-  role: CompanyRole;
-  desc: string;
-  icon: keyof typeof Ionicons.glyphMap;
-}[] = [
+const ROLES_CONFIG: Record<
+  SelectedOrgType,
   {
-    role: "Production Operator",
-    desc: "Record daily production and register manufacturing batches",
-    icon: "construct-outline",
+    title: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    roles: { role: AnyRole; desc: string; icon: keyof typeof Ionicons.glyphMap }[];
+  }
+> = {
+  government: {
+    title: "Government Department",
+    icon: "business",
+    roles: [
+      { role: "District Officer", desc: "Monitor district supply, institutions & reports", icon: "people-outline" },
+      { role: "Field Officer", desc: "Visit assigned institutions & submit field reports", icon: "walk-outline" },
+      { role: "Inspection Officer", desc: "Conduct inspections & verify physical stock", icon: "clipboard-outline" },
+    ],
   },
-  {
-    role: "QC Inspector",
-    desc: "Conduct quality tests, upload evidence & approve/reject batches",
-    icon: "shield-checkmark-outline",
+  company: {
+    title: "Company / Manufacturer",
+    icon: "construct",
+    roles: [
+      { role: "Production Operator", desc: "Record daily production and batch details", icon: "construct-outline" },
+      { role: "QC Inspector", desc: "Conduct quality inspection and batch approval", icon: "shield-checkmark-outline" },
+      { role: "Dispatch Staff", desc: "Prepare orders and manage dispatch", icon: "cube-outline" },
+    ],
   },
-  {
-    role: "Dispatch Staff",
-    desc: "Pick, pack, scan batches & create verified dispatches",
-    icon: "cube-outline",
+  institution: {
+    title: "Educational Institution",
+    icon: "school",
+    roles: [
+      { role: "Institution Coordinator", desc: "Manage institution supply, hostels & awareness", icon: "school-outline" },
+      { role: "Hostel Warden", desc: "Manage hostel stock & distribute to residents", icon: "bed-outline" },
+      { role: "Distribution Staff", desc: "Handle physical student product distribution", icon: "hand-left-outline" },
+    ],
   },
-];
+  warehouse: {
+    title: "Warehouse",
+    icon: "cube",
+    roles: [
+      { role: "Receiving Operator", desc: "Receive incoming supplies & generate GRNs", icon: "download-outline" },
+      { role: "Inventory Operator", desc: "Manage stock, bins, racks & expiry monitoring", icon: "layers-outline" },
+      { role: "Picker / Packer", desc: "Pick, scan & pack allocated orders", icon: "barcode-outline" },
+      { role: "Dispatch Operator", desc: "Verify & hand over outgoing shipments", icon: "send-outline" },
+    ],
+  },
+  logistics: {
+    title: "Logistic Partner",
+    icon: "car",
+    roles: [
+      { role: "Driver", desc: "Confirm pickup, update transit status & trips", icon: "car-outline" },
+      { role: "Delivery Agent", desc: "Verify destination & capture delivery proof", icon: "checkmark-done-outline" },
+      { role: "Fleet Supervisor", desc: "Manage vehicles, drivers & monitor trips", icon: "speedometer-outline" },
+    ],
+  },
+};
 
 export function RoleSelectScreen({ navigation }: { navigation: any }) {
   const { selectedOrg, setSelectedUiRole } = useAuth();
-  const isCompany = selectedOrg === "company";
-  const roleList = isCompany ? COMPANY_ROLES : GOVT_ROLES;
-  const [picked, setPicked] = useState<GovtRole | CompanyRole>(
-    isCompany ? "Production Operator" : "Field Officer"
-  );
+  const orgKey: SelectedOrgType = selectedOrg || "government";
+  const cfg = ROLES_CONFIG[orgKey];
+  const [picked, setPicked] = useState<AnyRole>(cfg.roles[0].role);
 
   const handleContinue = () => {
     setSelectedUiRole(picked);
@@ -65,27 +77,21 @@ export function RoleSelectScreen({ navigation }: { navigation: any }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
 
         <View style={styles.header}>
           <View style={styles.headerBadge}>
-            <Ionicons
-              name={isCompany ? "construct" : "business"}
-              size={24}
-              color={COLORS.primary}
-            />
+            <Ionicons name={cfg.icon} size={24} color={COLORS.primary} />
           </View>
-          <Text style={styles.title}>
-            {isCompany ? "Company / Manufacturer" : "Government Department"}
-          </Text>
+          <Text style={styles.title}>{cfg.title}</Text>
           <Text style={styles.subtitle}>Select your role to continue</Text>
         </View>
 
-        <View style={{ gap: 12, flex: 1 }}>
-          {roleList.map((item) => {
+        <View style={{ gap: 12, marginBottom: 22 }}>
+          {cfg.roles.map((item) => {
             const active = picked === item.role;
             return (
               <TouchableOpacity
@@ -110,14 +116,14 @@ export function RoleSelectScreen({ navigation }: { navigation: any }) {
         </View>
 
         <PrimaryButton title="Continue" onPress={handleContinue} />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  container: { flex: 1, padding: SPACING.xl },
+  container: { flexGrow: 1, padding: SPACING.xl },
   backBtn: {
     width: 38,
     height: 38,
@@ -128,7 +134,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  header: { alignItems: "center", marginVertical: 20 },
+  header: { alignItems: "center", marginVertical: 18 },
   headerBadge: {
     width: 56,
     height: 56,
@@ -143,17 +149,14 @@ const styles = StyleSheet.create({
   roleCard: {
     backgroundColor: COLORS.white,
     borderRadius: RADIUS.lg,
-    padding: 16,
+    padding: 15,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderWidth: 1.5,
     borderColor: COLORS.border,
   },
-  roleCardActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: "#FBF7FF",
-  },
+  roleCardActive: { borderColor: COLORS.primary, backgroundColor: "#FBF7FF" },
   roleIcon: {
     width: 44,
     height: 44,
@@ -174,10 +177,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   radioActive: { borderColor: COLORS.primary },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: COLORS.primary,
-  },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.primary },
 });

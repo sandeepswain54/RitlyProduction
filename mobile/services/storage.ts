@@ -34,13 +34,20 @@ function base64ToUint8Array(base64: string): Uint8Array {
  */
 export async function uploadEvidencePhoto(
   uri: string,
-  folder: "field-visits" | "inspections" | "qc-evidence" | "dispatch-proofs",
+  folder:
+    | "field-visits"
+    | "inspections"
+    | "qc-evidence"
+    | "dispatch-proofs"
+    | "org-evidence",
   employeeId: string,
   base64?: string | null
 ): Promise<string> {
   const bucket =
     folder === "qc-evidence" || folder === "dispatch-proofs"
       ? "company-evidence"
+      : folder === "org-evidence"
+      ? "org-evidence"
       : "field-evidence";
   const ext = uri.split(".").pop()?.toLowerCase() || "jpg";
   const safeExt = ["jpg", "jpeg", "png", "webp"].includes(ext) ? ext : "jpg";
