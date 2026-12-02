@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "RitlyProduction Govt",
+    "slug": "ritly-govt-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ritlyproduction.govt"
+    },
+    "android": {
+      "package": "com.ritlyproduction.govt",
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow RitlyProduction Govt to access your photos for field and inspection evidence.",
+          "cameraPermission": "Allow RitlyProduction Govt to take photos during field visits and inspections."
+        }
+      ],
+      "expo-asset"
+    ]
+  }
+}

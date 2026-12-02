@@ -4,16 +4,20 @@ import React, { useState } from "react";
 import {
   BarChart3,
   Building2,
+  ClipboardCheck,
+  ClipboardList,
   Factory,
   FileText,
   Home,
   Layers,
   ShoppingCart,
   Truck,
+  UserCheck,
   Users,
 } from "lucide-react";
 import type { OrganizationRecord } from "@/types/organization";
 import { useSupplyChainData } from "@/hooks/useSupplyChainData";
+import { useGovtOperations } from "@/hooks/useGovtOperations";
 import { PortalLayout, type PortalNavItem } from "@/components/portal/PortalLayout";
 import { GeminiInsightsCard } from "@/components/shared/GeminiInsightsCard";
 import { GovtOverviewModule } from "@/components/portal/roles/govt/GovtOverviewModule";
@@ -24,6 +28,9 @@ import { GovtInventoryWarehousesModule } from "@/components/portal/roles/govt/Go
 import { GovtDistributionModule } from "@/components/portal/roles/govt/GovtDistributionModule";
 import { GovtInstitutionsModule } from "@/components/portal/roles/govt/GovtInstitutionsModule";
 import { GovtBeneficiaryModule } from "@/components/portal/roles/govt/GovtBeneficiaryModule";
+import { GovtEmployeesModule } from "@/components/portal/roles/govt/GovtEmployeesModule";
+import { GovtFieldOperationsModule } from "@/components/portal/roles/govt/GovtFieldOperationsModule";
+import { GovtReportsInspectionsModule } from "@/components/portal/roles/govt/GovtReportsInspectionsModule";
 
 const NAV_ITEMS: PortalNavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
@@ -34,6 +41,9 @@ const NAV_ITEMS: PortalNavItem[] = [
   { id: "distribution", label: "Distribution & Delivery", icon: Truck },
   { id: "institutions", label: "Institution Management", icon: Building2 },
   { id: "beneficiaries", label: "Beneficiary & Coverage", icon: Users },
+  { id: "employees", label: "Employees & Field Staff", icon: UserCheck },
+  { id: "field-operations", label: "Field Operations & Tasks", icon: ClipboardList },
+  { id: "field-reports", label: "Field Reports & Inspections", icon: ClipboardCheck },
   { id: "reports", label: "Reports & Analytics", icon: BarChart3 },
 ];
 
@@ -45,6 +55,7 @@ export function GovernmentDashboard({
   onSignOut: () => void;
 }) {
   const { data, loading, runAction } = useSupplyChainData();
+  const { ops, runOp } = useGovtOperations();
   const [activeTab, setActiveTab] = useState("dashboard");
 
   const totalProcured = data.purchaseOrders.reduce((s, p) => s + p.quantity, 0);
@@ -100,6 +111,18 @@ export function GovernmentDashboard({
 
           {activeTab === "beneficiaries" && (
             <GovtBeneficiaryModule org={org} data={data} runAction={runAction} />
+          )}
+
+          {activeTab === "employees" && (
+            <GovtEmployeesModule ops={ops} runOp={runOp} />
+          )}
+
+          {activeTab === "field-operations" && (
+            <GovtFieldOperationsModule ops={ops} runOp={runOp} />
+          )}
+
+          {activeTab === "field-reports" && (
+            <GovtReportsInspectionsModule ops={ops} runOp={runOp} />
           )}
 
           {activeTab === "reports" && (
