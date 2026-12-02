@@ -111,10 +111,10 @@ export function InspectionFlowScreen({
         expiry_status: expiryStatus,
         damaged_qty: Number(damagedQty) || 0,
         register_verified: registerVerified,
-        observations: observations.trim() || null,
+        observations: observations.trim() || "",
         outcome,
         evidence_urls: uploadedUrls,
-        review_status: "Pending",
+        review_status: "Submitted",
       });
 
       if (error) throw new Error(error.message);

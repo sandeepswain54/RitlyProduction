@@ -27,7 +27,8 @@ export function DistrictReportsScreen({
 
   const list = data.fieldReports.filter((r) => {
     if (filter === "shortages") return r.has_shortage;
-    if (filter === "pending") return r.review_status === "Pending";
+    if (filter === "pending")
+      return r.review_status === "Submitted" || r.review_status === "Under Review";
     return true;
   });
 
@@ -62,7 +63,7 @@ export function DistrictReportsScreen({
             },
             {
               id: "pending",
-              label: `Pending (${data.fieldReports.filter((r) => r.review_status === "Pending").length})`,
+              label: `Pending (${data.fieldReports.filter((r) => r.review_status === "Submitted" || r.review_status === "Under Review").length})`,
             },
           ].map((f) => (
             <TouchableOpacity
@@ -127,7 +128,7 @@ export function DistrictReportsScreen({
                   </ScrollView>
                 )}
 
-                {r.review_status === "Pending" && (
+                {(r.review_status === "Submitted" || r.review_status === "Under Review") && (
                   <View style={styles.btnRow}>
                     <TouchableOpacity
                       disabled={busyId === r.id}

@@ -39,8 +39,12 @@ export function DistrictDashboardScreen({
     (i) => !i.district || i.district.toLowerCase() === district.toLowerCase()
   );
   const shortages = data.fieldReports.filter((r) => r.has_shortage);
-  const pendingReviews = data.fieldReports.filter((r) => r.review_status === "Pending");
-  const pendingInspections = data.inspections.filter((i) => i.review_status === "Pending");
+  const pendingReviews = data.fieldReports.filter(
+    (r) => r.review_status === "Submitted" || r.review_status === "Under Review" || r.review_status === "Pending"
+  );
+  const pendingInspections = data.inspections.filter(
+    (i) => i.review_status === "Submitted" || i.review_status === "Pending"
+  );
 
   return (
     <SafeAreaView style={styles.safe}>

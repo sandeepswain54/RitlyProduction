@@ -111,9 +111,9 @@ export function FieldVisitFlowScreen({
         expired_qty: Number(expiredQty) || 0,
         has_shortage: hasShortage,
         shortage_details: hasShortage ? shortageDetails.trim() || "Shortage reported" : null,
-        remarks: remarks.trim() || null,
+        remarks: remarks.trim() || "",
         photo_urls: uploadedUrls,
-        review_status: "Pending",
+        review_status: "Submitted",
       });
 
       if (error) throw new Error(error.message);

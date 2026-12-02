@@ -75,7 +75,7 @@ export interface FieldVisitReport {
   shortage_details: string | null;
   remarks: string | null;
   photo_urls: string[];
-  review_status: "Pending" | "Approved" | "Rejected" | "Action Required";
+  review_status: "Submitted" | "Under Review" | "Approved" | "Rejected" | "Pending";
   reviewer_remarks: string | null;
   created_at: string;
 }
@@ -107,7 +107,7 @@ export interface InspectionReport {
   outcome: InspectionOutcome;
   evidence_urls: string[];
   corrective_action: string | null;
-  review_status: "Pending" | "Reviewed" | "Closed";
+  review_status: "Submitted" | "Reviewed" | "Action Taken" | "Pending" | "Closed";
   created_at: string;
 }
 
