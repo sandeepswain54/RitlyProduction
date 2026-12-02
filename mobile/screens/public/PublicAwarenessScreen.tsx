@@ -173,17 +173,19 @@ export function PublicAwarenessScreen({ navigation }: { navigation: any }) {
         </View>
 
         {/* Hero Banner */}
-        <LinearGradient colors={GRADIENTS.hero} style={styles.heroBanner}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroTitle}>Menstrual Health & Hygiene</Text>
-            <Text style={styles.heroSub}>
-              Understand, manage, and stay healthy with verified guidance.
-            </Text>
-          </View>
-          <View style={styles.heroBadge}>
-            <Ionicons name="heart" size={28} color={COLORS.white} />
-          </View>
-        </LinearGradient>
+        <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate("LearnAndPlay")}>
+          <LinearGradient colors={GRADIENTS.hero} style={styles.heroBanner}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroTitle}>Learn & Play Games 🎮</Text>
+              <Text style={styles.heroSub}>
+                Play voice-guided Reusable Pad, Myth vs Fact, Cycle & Hygiene games (EN / HI / OR)!
+              </Text>
+            </View>
+            <View style={styles.heroBadge}>
+              <Ionicons name="play" size={26} color={COLORS.white} />
+            </View>
+          </LinearGradient>
+        </TouchableOpacity>
 
         {/* Tabs: Learn vs Nearby Healthcare */}
         <View style={styles.tabRow}>
