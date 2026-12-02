@@ -383,3 +383,168 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   { id: "lb-3", name: "Meera K.", points: 150, badge: "Myth Buster" },
 ];
 
+
+// ============================================================================
+// 3D Interactive Games Data (Story Intro, Fold Pad 3D, Emergency Kit, 360 Explorer)
+// ============================================================================
+
+export const STORY_SLIDES: {
+  girl: Record<GameLang, string>;
+  ai: Record<GameLang, string>;
+}[] = [
+  {
+    girl: {
+      en: "I want to use reusable pads. Can you tell me how to use and take care of them?",
+      hi: "मैं रीयूज़ेबल पैड उपयोग करना चाहती हूँ। क्या आप बता सकते हैं कि इनकी देखभाल कैसे करें?",
+      or: "ମୁଁ ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ ପ୍ୟାଡ୍ ବ୍ୟବହାର କରିବାକୁ ଚାହୁଁଛି। ଏହାର ଯତ୍ନ କିପରି ନେବି?",
+    },
+    ai: {
+      en: "Yes! Reusable pads are soft, washable, long-lasting and eco-friendly. Let's learn together!",
+      hi: "हाँ! रीयूज़ेबल पैड मुलायम, धोने योग्य और पर्यावरण के अनुकूल होते हैं। चलिए साथ सीखते हैं!",
+      or: "ହଁ! ଏଗୁଡ଼ିକ ନରମ, ଧୋଇହେଉଥିବା ଏବଂ ପରିବେଶ ଅନୁକୂଳ। ଆସନ୍ତୁ ଏକାଠି ଶିଖିବା!",
+    },
+  },
+  {
+    girl: {
+      en: "How do I fold and carry a reusable pad in my school bag?",
+      hi: "मैं स्कूल बैग में रीयूज़ेबल पैड को मोड़कर कैसे रख सकती हूँ?",
+      or: "ମୁଁ ମୋ ସ୍କୁଲ ବ୍ୟାଗରେ ପ୍ୟାଡ୍ କିପରି ଭାଙ୍ଗି ରଖିବି?",
+    },
+    ai: {
+      en: "Fold the left and right wings inward, roll from top to bottom, and snap it into a clean pouch!",
+      hi: "दोनों पंखों को अंदर मोड़ें, ऊपर से नीचे रोल करें और साफ पाउच में बटन बंद करके रखें!",
+      or: "ଉଭୟ ପାର୍ଶ୍ୱ ଭିତରକୁ ଭାଙ୍ଗି, ଉପରୁ ତଳକୁ ମୋଡ଼ନ୍ତୁ ଏବଂ ସଫା ବ୍ୟାଗରେ ରଖନ୍ତୁ!",
+    },
+  },
+];
+
+export const FOLD_STEPS: {
+  id: string;
+  label: Record<GameLang, string>;
+  hint: Record<GameLang, string>;
+}[] = [
+  {
+    id: "left",
+    label: { en: "Fold Left Wing", hi: "बायां पंख मोड़ें", or: "ବାମ ପାର୍ଶ୍ୱ ଭାଙ୍ଗନ୍ତୁ" },
+    hint: {
+      en: "Tap the Left Wing to fold it neatly toward the center.",
+      hi: "बाएं पंख को बीच की ओर मोड़ने के लिए टैप करें।",
+      or: "ମଧ୍ୟଭାଗ ଆଡ଼କୁ ଭାଙ୍ଗିବା ପାଇଁ ବାମ ପାର୍ଶ୍ୱରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।",
+    },
+  },
+  {
+    id: "right",
+    label: { en: "Fold Right Wing", hi: "दायां पंख मोड़ें", or: "ଡାହାଣ ପାର୍ଶ୍ୱ ଭାଙ୍ଗନ୍ତୁ" },
+    hint: {
+      en: "Now tap the Right Wing to fold it over the center.",
+      hi: "अब दाएं पंख को बीच के ऊपर मोड़ने के लिए टैप करें।",
+      or: "ବର୍ତ୍ତମାନ ଡାହାଣ ପାର୍ଶ୍ୱରେ ଟ୍ୟାପ୍ କରି ଭାଙ୍ଗନ୍ତୁ।",
+    },
+  },
+  {
+    id: "top",
+    label: { en: "Fold Top Flap", hi: "ऊपरी भाग मोड़ें", or: "ଉପର ଭାଗ ଭାଙ୍ଗନ୍ତୁ" },
+    hint: {
+      en: "Tap the Top Flap to fold it down into a compact square.",
+      hi: "छोटा चौकोर बनाने के लिए ऊपरी भाग को नीचे मोड़ें।",
+      or: "ଛୋଟ କରିବା ପାଇଁ ଉପର ଭାଗକୁ ତଳକୁ ଭାଙ୍ଗନ୍ତୁ।",
+    },
+  },
+  {
+    id: "snap",
+    label: { en: "Snap & Lock", hi: "बटन लॉक करें", or: "ବଟନ୍ ବନ୍ଦ କରନ୍ତୁ" },
+    hint: {
+      en: "Tap the Snap Button to lock your folded reusable pad!",
+      hi: "मुड़े हुए पैड को लॉक करने के लिए स्नैप बटन पर टैप करें!",
+      or: "ପ୍ୟାଡ୍‌କୁ ଲକ୍ କରିବା ପାଇଁ ସ୍ନାପ୍ ବଟନରେ ଟ୍ୟାପ୍ କରନ୍ତୁ!",
+    },
+  },
+];
+
+export const KIT_ITEMS: {
+  id: string;
+  essential: boolean;
+  icon: string;
+  color: string;
+  label: Record<GameLang, string>;
+}[] = [
+  {
+    id: "pad",
+    essential: true,
+    icon: "bandage",
+    color: "#EC4899",
+    label: { en: "Extra Pad", hi: "अतिरिक्त पैड", or: "ଅତିରିକ୍ତ ପ୍ୟାଡ୍" },
+  },
+  {
+    id: "underwear",
+    essential: true,
+    icon: "shirt",
+    color: "#A855F7",
+    label: { en: "Clean Underwear", hi: "साफ अंडरवियर", or: "ସଫା ଅନ୍ତଃବସ୍ତ୍ର" },
+  },
+  {
+    id: "tissues",
+    essential: true,
+    icon: "document",
+    color: "#3B82F6",
+    label: { en: "Wet Wipes / Tissues", hi: "टिश्यू पेपर", or: "ଟିସୁ ପେପର" },
+  },
+  {
+    id: "sanitizer",
+    essential: true,
+    icon: "medkit",
+    color: "#10B981",
+    label: { en: "Hand Sanitizer", hi: "हैंड सैनिटाइज़र", or: "ସାନିଟାଇଜର" },
+  },
+  {
+    id: "pouch",
+    essential: true,
+    icon: "bag",
+    color: "#7E22CE",
+    label: { en: "Disposal Pouch", hi: "डिस्पोज़ल बैग", or: "ଡିସପୋଜାଲ୍ ବ୍ୟାଗ୍" },
+  },
+  {
+    id: "soda",
+    essential: false,
+    icon: "cafe",
+    color: "#F59E0B",
+    label: { en: "Sugary Soda", hi: "मीठा सोडा", or: "ମିଠା ସୋଡ଼ା" },
+  },
+];
+
+export const EXPLORER_PRODUCTS: {
+  id: string;
+  name: Record<GameLang, string>;
+  icon: string;
+  color: string;
+  bullets: Record<GameLang, string[]>;
+  options: string[];
+  correctIdx: number;
+}[] = [
+  {
+    id: "reusable-pad",
+    name: { en: "Reusable Cloth Pad", hi: "रीयूज़ेबल कपड़े का पैड", or: "ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ କପଡ଼ା ପ୍ୟାଡ୍" },
+    icon: "layers",
+    color: "#9333EA",
+    bullets: {
+      en: ["Washable & reusable", "Soft & breathable cotton", "Snap wings stay in place", "Eco-friendly choice"],
+      hi: ["धोने योग्य और टिकाऊ", "मुलायम सूती कपड़ा", "विंग्स से सुरक्षित फिट", "पर्यावरण के अनुकूल"],
+      or: ["ଧୋଇ ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ", "ନରମ ସୂତା କପଡ଼ା", "ସଠିକ୍ ଫିଟିଂ", "ପରିବେଶ ଅନୁକୂଳ"],
+    },
+    options: ["Disposable Pad", "Reusable Cloth Pad", "Menstrual Cup", "Period Underwear"],
+    correctIdx: 1,
+  },
+  {
+    id: "menstrual-cup",
+    name: { en: "Menstrual Cup", hi: "मेंस्ट्रुअल कप", or: "ମେନଷ୍ଟ୍ରୁଆଲ୍ କପ୍" },
+    icon: "wine",
+    color: "#EC4899",
+    bullets: {
+      en: ["Medical-grade silicone", "Collects flow up to 8–10 hrs", "Boil to sterilize", "Lasts 5+ years"],
+      hi: ["मेडिकल ग्रेड सिलिकॉन", "8–10 घंटे तक सुरक्षा", "उबालकर साफ करें", "5+ साल तक चलता है"],
+      or: ["ମେଡିକାଲ୍ ଗ୍ରେଡ୍ ସିଲିକନ୍", "୮-୧୦ ଘଣ୍ଟା ସୁରକ୍ଷା", "ଫୁଟାଇ ସଫା କରନ୍ତୁ", "୫+ ବର୍ଷ ରହେ"],
+    },
+    options: ["Disposable Pad", "Reusable Cloth Pad", "Menstrual Cup", "Period Underwear"],
+    correctIdx: 2,
+  },
+];

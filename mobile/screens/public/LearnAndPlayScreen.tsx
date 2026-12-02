@@ -28,9 +28,19 @@ import {
   type LeaderboardEntry,
 } from "../../constants/learnGamesData";
 import { speakInstruction, stopSpeech, type GameLang } from "../../utils/speech";
+import {
+  EmergencyKitGame,
+  FoldPad3DGame,
+  ProductExplorer3DGame,
+  StoryIntroView,
+} from "../../components/Learn3DGames";
 
 type GameView =
   | "hub"
+  | "story"
+  | "fold-pad"
+  | "emergency-kit"
+  | "product-explorer"
   | "pad-layers"
   | "pad-care"
   | "myth-fact"
@@ -329,9 +339,37 @@ export function LearnAndPlayScreen({ navigation }: { navigation: any }) {
               <Ionicons name="game-controller" size={44} color={COLORS.white} />
             </LinearGradient>
 
-            <Text style={styles.sectionTitle}>Explore Games & Activities</Text>
+            <Text style={styles.sectionTitle}>3D Interactive Games & Activities</Text>
             <View style={styles.grid}>
               {[
+                {
+                  id: "story" as GameView,
+                  title: "AI Story Guide",
+                  sub: "Listen & Learn",
+                  icon: "chatbubbles" as const,
+                  color: "#EC4899",
+                },
+                {
+                  id: "fold-pad" as GameView,
+                  title: "Fold Pad 3D",
+                  sub: "4-Step 3D Fold",
+                  icon: "hand-left" as const,
+                  color: "#9333EA",
+                },
+                {
+                  id: "emergency-kit" as GameView,
+                  title: "Period Kit 3D",
+                  sub: "Pack Essentials",
+                  icon: "briefcase" as const,
+                  color: "#F43F5E",
+                },
+                {
+                  id: "product-explorer" as GameView,
+                  title: "360° Explorer",
+                  sub: "Spin & Identify",
+                  icon: "sync" as const,
+                  color: "#7E22CE",
+                },
                 {
                   id: "pad-layers" as GameView,
                   title: "Reusable Pads",
@@ -390,6 +428,63 @@ export function LearnAndPlayScreen({ navigation }: { navigation: any }) {
               ))}
             </View>
           </>
+        )}
+
+        {/* 3D STORY INTRO */}
+        {view === "story" && (
+          <StoryIntroView
+            lang={lang}
+            soundOn={soundOn}
+            onComplete={() => setView("fold-pad")}
+          />
+        )}
+
+        {/* 3D FOLD THE REUSABLE PAD */}
+        {view === "fold-pad" && (
+          <FoldPad3DGame
+            lang={lang}
+            soundOn={soundOn}
+            onComplete={() =>
+              void awardLevel(
+                50,
+                "3D Pad Folder",
+                "You folded and snapped your reusable pad in 3D!",
+                "emergency-kit"
+              )
+            }
+          />
+        )}
+
+        {/* 3D PERIOD EMERGENCY KIT */}
+        {view === "emergency-kit" && (
+          <EmergencyKitGame
+            lang={lang}
+            soundOn={soundOn}
+            onComplete={() =>
+              void awardLevel(
+                50,
+                "Hygiene Hero",
+                "You packed all 5 essentials into your Period Emergency Kit!",
+                "product-explorer"
+              )
+            }
+          />
+        )}
+
+        {/* 360° PRODUCT EXPLORER */}
+        {view === "product-explorer" && (
+          <ProductExplorer3DGame
+            lang={lang}
+            soundOn={soundOn}
+            onComplete={() =>
+              void awardLevel(
+                50,
+                "Reusable Pad Explorer",
+                "You explored and identified menstrual health products in 360°!",
+                "pad-care"
+              )
+            }
+          />
         )}
 
         {/* REUSABLE PAD LAYERS & INFO */}
