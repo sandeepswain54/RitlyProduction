@@ -17,10 +17,9 @@ export function TopHeader({
 }: TopHeaderProps) {
   const router = useRouter();
 
-  const handleLogout = async () => {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
-    router.refresh();
+  const handleLogout = () => {
+    void fetch("/api/admin/logout", { method: "POST", keepalive: true });
+    router.replace("/admin/login");
   };
 
   return (

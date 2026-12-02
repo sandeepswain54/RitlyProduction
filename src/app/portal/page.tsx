@@ -120,9 +120,9 @@ function PortalContent() {
     };
   }, [org?.id]);
 
-  const handleSignOut = async () => {
-    await fetch("/api/auth/signout", { method: "POST" });
-    router.push("/signin");
+  const handleSignOut = () => {
+    void fetch("/api/auth/signout", { method: "POST", keepalive: true });
+    router.replace("/signin");
   };
 
   const handleSelectPlanAndPay = async (planId: string) => {
