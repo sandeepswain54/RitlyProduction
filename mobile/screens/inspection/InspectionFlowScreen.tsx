@@ -56,7 +56,7 @@ export function InspectionFlowScreen({
   const [registerVerified, setRegisterVerified] = useState(true);
   const [observations, setObservations] = useState("");
   const [outcome, setOutcome] = useState<InspectionOutcome>("Verified");
-  const [localPhotos, setLocalPhotos] = useState<string[]>([]);
+  const [localPhotos, setLocalPhotos] = useState<{ uri: string; base64?: string | null }[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
 
@@ -73,11 +73,14 @@ export function InspectionFlowScreen({
     }
 
     const res = useCamera
-      ? await ImagePicker.launchCameraAsync({ quality: 0.7 })
-      : await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
+      ? await ImagePicker.launchCameraAsync({ quality: 0.7, base64: true })
+      : await ImagePicker.launchImageLibraryAsync({ quality: 0.7, base64: true });
 
     if (!res.canceled && res.assets?.[0]?.uri) {
-      setLocalPhotos((prev) => [...prev, res.assets[0].uri]);
+      setLocalPhotos((prev) => [
+        ...prev,
+        { uri: res.assets[0].uri, base64: res.assets[0].base64 },
+      ]);
     }
   };
 
@@ -90,8 +93,13 @@ export function InspectionFlowScreen({
     setSubmitting(true);
     try {
       const uploadedUrls: string[] = [];
-      for (const uri of localPhotos) {
-        const url = await uploadEvidencePhoto(uri, "inspections", employee.id);
+      for (const photo of localPhotos) {
+        const url = await uploadEvidencePhoto(
+          photo.uri,
+          "inspections",
+          employee.id,
+          photo.base64
+        );
         uploadedUrls.push(url);
       }
 
@@ -317,8 +325,8 @@ export function InspectionFlowScreen({
             {localPhotos.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View style={{ flexDirection: "row", gap: 10 }}>
-                  {localPhotos.map((uri, idx) => (
-                    <Image key={idx} source={{ uri }} style={styles.previewImg} />
+                  {localPhotos.map((photo, idx) => (
+                    <Image key={idx} source={{ uri: photo.uri }} style={styles.previewImg} />
                   ))}
                 </View>
               </ScrollView>
