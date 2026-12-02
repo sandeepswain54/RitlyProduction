@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { getOrgSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { emitNotifications } from "@/lib/notify";
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -204,6 +205,18 @@ export async function POST(req: Request) {
           status: "Assigned",
         });
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: orgId,
+            recipient_role: emp.org_type,
+            title: `Task Assigned: ${code}`,
+            message: `${emp.full_name} assigned "${payload.title || "Assigned Task"}" (${payload.location || "Location TBD"}).`,
+            target_tab: "employees",
+            actor_name: session.email,
+          },
+        ]);
+
         return NextResponse.json({ ok: true });
       }
 
@@ -241,6 +254,18 @@ export async function POST(req: Request) {
           status: "Assigned",
         });
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: orgId,
+            recipient_role: "Warehouse",
+            title: `Picking Task Assigned: ${pickCode}`,
+            message: `${emp?.full_name || "Picker"} assigned ${payload.product_name} (${payload.requested_qty} packs) for ${payload.destination_name}.`,
+            target_tab: "employees",
+            actor_name: session.email,
+          },
+        ]);
+
         return NextResponse.json({ ok: true });
       }
 
@@ -275,6 +300,18 @@ export async function POST(req: Request) {
           status: "Assigned",
         });
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: orgId,
+            recipient_role: "Logistic Partner",
+            title: `Trip Assigned: ${tripNo}`,
+            message: `${driver?.full_name || "Driver"} assigned ${payload.product_name} (${payload.quantity} packs) to ${payload.destination_name}.`,
+            target_tab: "employees",
+            actor_name: session.email,
+          },
+        ]);
+
         return NextResponse.json({ ok: true });
       }
 

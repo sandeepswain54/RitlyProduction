@@ -19,12 +19,14 @@ export function OrgMobileOpsPanel({
   const [location, setLocation] = useState("");
   const [qty, setQty] = useState("500");
   const [busy, setBusy] = useState(false);
+  const [assignedMsg, setAssignedMsg] = useState("");
 
   const handleAssignTask = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetEmp = empId || ops.employees[0]?.id;
     if (!targetEmp) return;
     setBusy(true);
+    setAssignedMsg("");
     try {
       if (orgType === "warehouse") {
         await runOp("create_picking_task", {
@@ -55,6 +57,7 @@ export function OrgMobileOpsPanel({
       }
       setTitle("");
       setRefNo("");
+      setAssignedMsg("Task assigned and synced to mobile app in real time!");
     } finally {
       setBusy(false);
     }
@@ -106,9 +109,14 @@ export function OrgMobileOpsPanel({
           disabled={busy || ops.employees.length === 0}
           className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#7E22CE] px-3 py-2 text-[12.5px] font-semibold text-white disabled:opacity-50"
         >
-          <Plus className="h-4 w-4" /> Assign
+          <Plus className="h-4 w-4" /> {busy ? "Assigning..." : "Assign"}
         </button>
       </form>
+      {assignedMsg && (
+        <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[12.5px] font-semibold text-[#15803D]">
+          {assignedMsg}
+        </div>
+      )}
 
       {orgType === "institution" && (
         <div className="grid gap-4 lg:grid-cols-2">

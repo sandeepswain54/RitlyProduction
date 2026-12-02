@@ -419,8 +419,9 @@ function AuthenticatedApp() {
         {(props) => <InspectionFlowScreen {...props} reload={reload} />}
       </Stack.Screen>
       <Stack.Screen name="Notifications">
-        {() => (
+        {(props) => (
           <NotificationsScreen
+            {...props}
             notifications={data.notifications}
             refreshing={refreshing}
             onRefresh={onRefresh}
@@ -477,8 +478,9 @@ function CompanyAuthenticatedApp() {
         )}
       </Stack.Screen>
       <Stack.Screen name="Notifications">
-        {() => (
+        {(props) => (
           <NotificationsScreen
+            {...props}
             notifications={data.notifications}
             refreshing={refreshing}
             onRefresh={onRefresh}
@@ -625,7 +627,7 @@ function OrgAuthenticatedApp() {
         {(props) => <LogisticsDeliveryConfirmScreen {...props} reload={reload} />}
       </Stack.Screen>
       <Stack.Screen name="Notifications">
-        {() => <NotificationsScreen notifications={data.notifications} refreshing={refreshing} onRefresh={onRefresh} />}
+        {(props) => <NotificationsScreen {...props} notifications={data.notifications} refreshing={refreshing} onRefresh={onRefresh} />}
       </Stack.Screen>
     </Stack.Navigator>
   );

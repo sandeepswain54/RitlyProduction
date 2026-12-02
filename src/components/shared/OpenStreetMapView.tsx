@@ -15,6 +15,7 @@ export interface MapRoute {
   from: [number, number];
   to: [number, number];
   label?: string;
+  color?: string;
 }
 
 interface OpenStreetMapViewProps {
@@ -23,6 +24,17 @@ interface OpenStreetMapViewProps {
   markers?: MapMarker[];
   routes?: MapRoute[];
   heightClass?: string;
+}
+
+export function haversineKm(from: [number, number], to: [number, number]): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(to[0] - from[0]);
+  const dLon = toRad(to[1] - from[1]);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(from[0])) * Math.cos(toRad(to[0])) * Math.sin(dLon / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
 export function OpenStreetMapView({
@@ -62,6 +74,44 @@ export function OpenStreetMapView({
         maxZoom: 18,
       }).addTo(map);
 
+      const allPoints: [number, number][] = [];
+
+      routes.forEach((r) => {
+        const dist = haversineKm(r.from, r.to);
+        const mid: [number, number] = [
+          (r.from[0] + r.to[0]) / 2,
+          (r.from[1] + r.to[1]) / 2,
+        ];
+        // Solid outer route line + dashed inner highlight
+        L.polyline([r.from, r.to], {
+          color: r.color || "#7E22CE",
+          weight: 5,
+          opacity: 0.75,
+        }).addTo(map);
+
+        const poly = L.polyline([r.from, r.to], {
+          color: "#EC4899",
+          weight: 2.5,
+          dashArray: "8, 8",
+          opacity: 0.95,
+        }).addTo(map);
+
+        const tip = r.label ? `${r.label} (${dist} km)` : `${dist} km`;
+        poly.bindTooltip(tip, { sticky: true });
+
+        L.circleMarker(mid, {
+          radius: 4,
+          fillColor: "#EC4899",
+          color: "#FFFFFF",
+          weight: 1.5,
+          fillOpacity: 1,
+        })
+          .bindTooltip(tip, { permanent: routes.length <= 3, direction: "top", offset: [0, -6] })
+          .addTo(map);
+
+        allPoints.push(r.from, r.to);
+      });
+
       markers.forEach((m) => {
         L.circleMarker([m.lat, m.lng], {
           radius: 8,
@@ -69,19 +119,16 @@ export function OpenStreetMapView({
           color: "#FFFFFF",
           weight: 2,
           opacity: 1,
-          fillOpacity: 0.9,
+          fillOpacity: 0.95,
         })
           .bindPopup(`<strong>${m.label}</strong>`)
           .addTo(map);
+        allPoints.push([m.lat, m.lng]);
       });
 
-      routes.forEach((r) => {
-        L.polyline([r.from, r.to], {
-          color: "#16A34A",
-          weight: 3.5,
-          dashArray: "6, 6",
-        }).addTo(map);
-      });
+      if (allPoints.length >= 2) {
+        map.fitBounds(L.latLngBounds(allPoints), { padding: [32, 32], maxZoom: 11 });
+      }
     }
 
     initMap();
@@ -102,4 +149,3 @@ export function OpenStreetMapView({
     />
   );
 }
-

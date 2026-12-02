@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { getOrgSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { emitNotifications } from "@/lib/notify";
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -214,6 +215,18 @@ export async function POST(req: Request) {
           .single();
 
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: companyId,
+            recipient_role: "Company / Manufacturer",
+            title: `Production Task Assigned: ${taskCode}`,
+            message: `${emp.full_name} assigned ${payload.product_name} (${payload.target_qty} packs, ${payload.shift || "Morning"} shift).`,
+            target_tab: "production",
+            actor_name: session.email,
+          },
+        ]);
+
         return NextResponse.json({ ok: true, task });
       }
 
@@ -265,6 +278,18 @@ export async function POST(req: Request) {
           .single();
 
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: companyId,
+            recipient_role: "Company / Manufacturer",
+            title: `Dispatch Task Assigned: ${code}`,
+            message: `${emp.full_name} assigned ${payload.po_number} (${payload.buyer_name}, ${payload.requested_qty} packs).`,
+            target_tab: "dispatch",
+            actor_name: session.email,
+          },
+        ]);
+
         return NextResponse.json({ ok: true, assignment });
       }
 

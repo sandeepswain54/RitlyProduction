@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Modal,
-  SafeAreaView,
+  Modal, 
   ScrollView,
   StyleSheet,
   Text,
@@ -9,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, GRADIENTS, RADIUS, SPACING } from "../../constants/theme";

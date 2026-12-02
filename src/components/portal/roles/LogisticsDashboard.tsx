@@ -15,7 +15,7 @@ import type { OrganizationRecord } from "@/types/organization";
 import { useSupplyChainData } from "@/hooks/useSupplyChainData";
 import { useOrgOperations } from "@/hooks/useOrgOperations";
 import { PortalLayout, type PortalNavItem } from "@/components/portal/PortalLayout";
-import { OpenStreetMapView } from "@/components/shared/OpenStreetMapView";
+import { haversineKm, OpenStreetMapView } from "@/components/shared/OpenStreetMapView";
 import { GeminiInsightsCard } from "@/components/shared/GeminiInsightsCard";
 import { OrgEmployeesModule } from "@/components/portal/roles/shared/OrgEmployeesModule";
 import { OrgMobileOpsPanel } from "@/components/portal/roles/shared/OrgMobileOpsPanel";
@@ -223,18 +223,46 @@ export function LogisticsDashboard({
       {(activeTab === "shipments" || activeTab === "pod" || activeTab === "tracking") && (
         <div className="space-y-4">
           {activeTab === "tracking" && (
-            <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5">
+            <div className="space-y-3 rounded-2xl border border-[#EFE9F5] bg-white p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[15.5px] font-bold text-[#1E1633]">
+                  Live Shipment Route & Distance Map
+                </h3>
+                <span className="rounded-full bg-[#F3E8FF] px-3 py-1 text-[11.5px] font-semibold text-[#7E22CE]">
+                  {myShipments.length} Active Route(s)
+                </span>
+              </div>
               <OpenStreetMapView
                 heightClass="h-80"
                 markers={myShipments.flatMap((s) => [
-                  { id: `${s.id}-o`, label: s.origin_name, lat: s.origin_lat, lng: s.origin_lng, color: "#7E22CE" },
-                  { id: `${s.id}-d`, label: s.destination_name, lat: s.dest_lat, lng: s.dest_lng, color: "#16A34A" },
+                  { id: `${s.id}-o`, label: `Origin: ${s.origin_name}`, lat: s.origin_lat, lng: s.origin_lng, color: "#7E22CE" },
+                  { id: `${s.id}-d`, label: `Destination: ${s.destination_name}`, lat: s.dest_lat, lng: s.dest_lng, color: "#16A34A" },
                 ])}
                 routes={myShipments.map((s) => ({
                   from: [s.origin_lat, s.origin_lng],
                   to: [s.dest_lat, s.dest_lng],
+                  label: `${s.shipment_no}: ${s.origin_name} → ${s.destination_name}`,
+                  color: s.status === "Delivered" ? "#16A34A" : "#7E22CE",
                 }))}
               />
+              {myShipments.length > 0 && (
+                <div className="grid gap-2 pt-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {myShipments.slice(0, 6).map((s) => {
+                    const dist = haversineKm([s.origin_lat, s.origin_lng], [s.dest_lat, s.dest_lng]);
+                    return (
+                      <div key={s.id} className="flex items-center justify-between rounded-xl border border-[#EFE7F5] bg-[#FAF8FC] px-3 py-2 text-[12px]">
+                        <div>
+                          <p className="font-bold text-[#5A155D]">{s.shipment_no}</p>
+                          <p className="text-[#4C3E61]">{s.origin_name} → {s.destination_name}</p>
+                        </div>
+                        <span className="rounded-full bg-white px-2.5 py-0.5 font-bold text-[#7E22CE] shadow-xs">
+                          ~{dist} km
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 

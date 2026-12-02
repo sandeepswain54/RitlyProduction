@@ -1,13 +1,13 @@
 import React from "react";
 import {
-  RefreshControl,
-  SafeAreaView,
+  RefreshControl, 
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { useAuth } from "../../../contexts/AuthContext";
@@ -30,6 +30,7 @@ export function InstitutionRoleDashboardScreen({
   const totalAvail = data.instInventory.reduce((s, i) => s + (i.available_qty || 0), 0);
   const totalDist = data.distributions.reduce((s, d) => s + (d.quantity || 0), 0);
   const pendingTasks = data.tasks.filter((t) => t.status !== "Completed" && t.status !== "Cancelled");
+  const unreadNotifs = data.notifications.filter((n) => !n.is_read).length;
 
   const quickActions =
     role === "Institution Coordinator"
@@ -66,6 +67,7 @@ export function InstitutionRoleDashboardScreen({
           </View>
           <TouchableOpacity onPress={() => navigation.navigate("Notifications")} style={styles.bellBtn}>
             <Ionicons name="notifications-outline" size={22} color={COLORS.primaryDark} />
+            {unreadNotifs > 0 && <View style={styles.unreadDot} />}
           </TouchableOpacity>
         </View>
 
@@ -90,6 +92,27 @@ export function InstitutionRoleDashboardScreen({
           <StatTile label="Available Stock" value={totalAvail.toLocaleString()} icon="cube-outline" />
           <StatTile label="Distributed" value={totalDist.toLocaleString()} icon="people-outline" tint={COLORS.success} bg={COLORS.successSoft} />
         </View>
+
+        {pendingTasks.length > 0 && (
+          <View style={{ marginBottom: 16 }}>
+            <Text style={styles.sectionTitle}>Assigned Tasks ({pendingTasks.length})</Text>
+            <View style={{ gap: 8 }}>
+              {pendingTasks.slice(0, 4).map((t) => (
+                <TouchableOpacity key={t.id} onPress={() => navigation.navigate("InstitutionDistribution")}>
+                  <Card>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.itemTitle}>{t.title}</Text>
+                      <StatusBadge label={t.status} />
+                    </View>
+                    <Text style={styles.itemMeta}>
+                      {t.task_code} • {t.location || "Institution"} • Target: {t.target_qty} packs
+                    </Text>
+                  </Card>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
 
         <Text style={styles.sectionTitle}>Current Stock ({data.instInventory.length})</Text>
         {data.instInventory.length === 0 ? (
@@ -127,6 +150,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: COLORS.border,
+  },
+  unreadDot: {
+    position: "absolute",
+    top: 8,
+    right: 9,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: COLORS.accent,
   },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginVertical: 14 },
   actionTile: {

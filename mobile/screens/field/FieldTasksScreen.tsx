@@ -1,13 +1,13 @@
 import React from "react";
 import {
-  RefreshControl,
-  SafeAreaView,
+  RefreshControl, 
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS, SPACING } from "../../constants/theme";
 import { Card, EmptyState, PrimaryButton, StatusBadge } from "../../components/UiComponents";
 import type { MobileDataState } from "../../hooks/useMobileData";

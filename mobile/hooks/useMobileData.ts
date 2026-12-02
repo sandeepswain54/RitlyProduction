@@ -116,6 +116,11 @@ export function useMobileData() {
         { event: "*", schema: "public", table: "awareness_content" },
         () => fetchAll()
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications" },
+        () => fetchAll()
+      )
       .subscribe();
 
     return () => {

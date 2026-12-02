@@ -141,6 +141,7 @@ export function useCompanyMobileData() {
       .on("postgres_changes", { event: "*", schema: "public", table: "quality_inspections" }, () => fetchAll())
       .on("postgres_changes", { event: "*", schema: "public", table: "qc_test_templates" }, () => fetchAll())
       .on("postgres_changes", { event: "*", schema: "public", table: "dispatch_assignments" }, () => fetchAll())
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => fetchAll())
       .subscribe();
 
     return () => {

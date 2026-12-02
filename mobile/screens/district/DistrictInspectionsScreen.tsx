@@ -1,5 +1,6 @@
 import React from "react";
-import { Image, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image,  ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
 import { Card, EmptyState, StatusBadge } from "../../components/UiComponents";
 import type { MobileDataState } from "../../hooks/useMobileData";

@@ -1,13 +1,13 @@
 import React from "react";
 import {
-  RefreshControl,
-  SafeAreaView,
+  RefreshControl, 
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SPACING } from "../../constants/theme";
 import { useAuth } from "../../contexts/AuthContext";
