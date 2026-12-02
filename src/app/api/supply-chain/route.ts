@@ -494,6 +494,48 @@ export async function POST(request: Request) {
         return NextResponse.json({ data });
       }
 
+      case "transfer_warehouse_stock": {
+        const qty = Number(payload.quantity || 0);
+        if (!payload.stock_id || qty <= 0) {
+          return NextResponse.json({ error: "Select stock and positive quantity." }, { status: 400 });
+        }
+        const { data: src } = await supabase
+          .from("warehouse_stock")
+          .select("*")
+          .eq("id", payload.stock_id)
+          .single();
+        if (!src || src.available_qty < qty) {
+          return NextResponse.json({ error: "Insufficient available stock for transfer." }, { status: 400 });
+        }
+        await supabase
+          .from("warehouse_stock")
+          .update({
+            available_qty: src.available_qty - qty,
+            total_qty: src.total_qty - qty,
+          })
+          .eq("id", src.id);
+
+        const { data: dest, error } = await supabase
+          .from("warehouse_stock")
+          .insert({
+            warehouse_org_id: payload.dest_warehouse_id || src.warehouse_org_id,
+            warehouse_name: payload.dest_warehouse_name || "District Warehouse",
+            batch_no: src.batch_no,
+            product_name: src.product_name,
+            mfg_date: src.mfg_date,
+            expiry_date: src.expiry_date,
+            total_qty: qty,
+            allocated_qty: 0,
+            available_qty: qty,
+            aisle_location: "Transfer Bay",
+            status: "Available",
+          })
+          .select()
+          .single();
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ data: dest });
+      }
+
       case "create_govt_contract": {
         const contract_number =
           payload.contract_number?.trim() ||
