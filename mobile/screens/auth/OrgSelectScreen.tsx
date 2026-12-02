@@ -1,12 +1,83 @@
 import React from "react";
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { useAuth } from "../../contexts/AuthContext";
+import type { SelectedOrgType } from "../../types/mobile";
+
+const ORGANIZATIONS: {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  enabled: boolean;
+  orgType?: SelectedOrgType;
+}[] = [
+  {
+    id: "govt",
+    title: "Government Department",
+    subtitle: "District, Field & Inspection Officers",
+    icon: "business",
+    enabled: true,
+    orgType: "government",
+  },
+  {
+    id: "ngo",
+    title: "NGO",
+    subtitle: "Community outreach & distribution",
+    icon: "people",
+    enabled: false,
+  },
+  {
+    id: "edu",
+    title: "Educational Institution",
+    subtitle: "Schools, colleges & hostels",
+    icon: "school",
+    enabled: false,
+  },
+  {
+    id: "health",
+    title: "Healthcare Organization",
+    subtitle: "Clinics & health centers",
+    icon: "medkit",
+    enabled: false,
+  },
+  {
+    id: "company",
+    title: "Company / Manufacturer",
+    subtitle: "Production Operator, QC Inspector & Dispatch Staff",
+    icon: "construct",
+    enabled: true,
+    orgType: "company",
+  },
+  {
+    id: "warehouse",
+    title: "Warehouse",
+    subtitle: "Storage & stock allocation",
+    icon: "cube",
+    enabled: false,
+  },
+  {
+    id: "logistics",
+    title: "Logistic Partner",
+    subtitle: "Fleet & delivery tracking",
+    icon: "car",
+    enabled: false,
+  },
+];
 
 export function OrgSelectScreen({ navigation }: { navigation: any }) {
+  const { setSelectedOrg } = useAuth();
+
+  const handleSelect = (orgType?: SelectedOrgType) => {
+    if (!orgType) return;
+    setSelectedOrg(orgType);
+    navigation.navigate("RoleSelect");
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
@@ -14,37 +85,51 @@ export function OrgSelectScreen({ navigation }: { navigation: any }) {
         <Text style={styles.title}>Staff / Partner Login</Text>
         <Text style={styles.subtitle}>Select your organization</Text>
 
-        <TouchableOpacity
-          activeOpacity={0.88}
-          onPress={() => navigation.navigate("RoleSelect")}
-          style={styles.orgCard}
-        >
-          <View style={styles.iconBox}>
-            <Ionicons name="business" size={24} color={COLORS.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.orgTitle}>Government Department</Text>
-            <Text style={styles.orgSub}>
-              District Officers, Field Officers & Inspection Officers
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
-        </TouchableOpacity>
-
-        <View style={styles.infoBanner}>
-          <Ionicons name="lock-closed-outline" size={18} color={COLORS.primaryDark} />
-          <Text style={styles.infoText}>
-            This mobile release is exclusively configured for Government Department field & inspection operations.
-          </Text>
+        <View style={{ gap: 10 }}>
+          {ORGANIZATIONS.map((org) => (
+            <TouchableOpacity
+              key={org.id}
+              activeOpacity={org.enabled ? 0.88 : 1}
+              disabled={!org.enabled}
+              onPress={() => handleSelect(org.orgType)}
+              style={[
+                styles.orgCard,
+                org.enabled ? styles.orgCardEnabled : styles.orgCardDisabled,
+              ]}
+            >
+              <View style={[styles.iconBox, !org.enabled && { backgroundColor: COLORS.cardMuted }]}>
+                <Ionicons
+                  name={org.icon}
+                  size={22}
+                  color={org.enabled ? COLORS.primary : COLORS.textLight}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.orgTitle, !org.enabled && { color: COLORS.textMuted }]}>
+                  {org.title}
+                </Text>
+                <Text style={styles.orgSub} numberOfLines={1}>
+                  {org.subtitle}
+                </Text>
+              </View>
+              {org.enabled ? (
+                <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
+              ) : (
+                <View style={styles.soonPill}>
+                  <Text style={styles.soonText}>Soon</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          ))}
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  container: { flex: 1, padding: SPACING.xl },
+  container: { padding: SPACING.xl, paddingBottom: 32 },
   backBtn: {
     width: 38,
     height: 38,
@@ -54,67 +139,68 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   title: {
-    fontSize: 24,
+    fontSize: 23,
     fontWeight: "900",
     color: COLORS.text,
     textAlign: "center",
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 13.5,
     color: COLORS.textMuted,
     textAlign: "center",
-    marginTop: 6,
-    marginBottom: 28,
+    marginTop: 4,
+    marginBottom: 20,
   },
   orgCard: {
     backgroundColor: COLORS.white,
     borderRadius: RADIUS.lg,
-    padding: 18,
+    padding: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 12,
     borderWidth: 1.5,
+  },
+  orgCardEnabled: {
     borderColor: COLORS.primary,
     shadowColor: COLORS.primary,
     shadowOpacity: 0.08,
-    shadowRadius: 10,
+    shadowRadius: 8,
     elevation: 2,
   },
+  orgCardDisabled: {
+    borderColor: COLORS.border,
+    opacity: 0.72,
+  },
   iconBox: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
   orgTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "800",
     color: COLORS.text,
   },
   orgSub: {
-    fontSize: 12.5,
+    fontSize: 12,
     color: COLORS.textMuted,
     marginTop: 2,
   },
-  infoBanner: {
-    marginTop: 24,
-    flexDirection: "row",
-    gap: 10,
-    backgroundColor: COLORS.primarySoft,
-    padding: 14,
-    borderRadius: RADIUS.md,
-    alignItems: "center",
+  soonPill: {
+    backgroundColor: COLORS.cardMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
   },
-  infoText: {
-    flex: 1,
-    fontSize: 12.5,
-    color: COLORS.primaryDark,
-    lineHeight: 18,
+  soonText: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: COLORS.textMuted,
   },
 });
-

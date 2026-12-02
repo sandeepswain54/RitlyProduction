@@ -17,7 +17,8 @@ import { PrimaryButton } from "../../components/UiComponents";
 import { useAuth } from "../../contexts/AuthContext";
 
 export function LoginScreen({ navigation }: { navigation: any }) {
-  const { signIn, selectedUiRole } = useAuth();
+  const { signIn, selectedOrg, selectedUiRole } = useAuth();
+  const isCompany = selectedOrg === "company";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -59,7 +60,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             <Text style={styles.brandTitle}>RitlyProduction</Text>
             <Text style={styles.loginTitle}>Login</Text>
             <Text style={styles.loginSub}>
-              Sign in to your Government Department account
+              Sign in to your {isCompany ? "Company / Manufacturer" : "Government Department"} account
               {selectedUiRole ? ` (${selectedUiRole})` : ""}
             </Text>
           </View>
@@ -122,7 +123,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
           <View style={styles.securityNote}>
             <Ionicons name="shield-checkmark-outline" size={16} color={COLORS.primary} />
             <Text style={styles.securityText}>
-              Your actual role, district, and permissions are verified from the Government Employee Directory after login.
+              Your actual organization, role, and permissions are verified from the Employee Directory after login.
             </Text>
           </View>
         </ScrollView>

@@ -5,35 +5,52 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS, GRADIENTS, RADIUS, SPACING } from "../../constants/theme";
 import { Card, PrimaryButton, StatusBadge } from "../../components/UiComponents";
 import { useAuth } from "../../contexts/AuthContext";
+import { formatDate } from "../../utils/format";
 
 export function ProfileScreen() {
-  const { employee, signOut } = useAuth();
+  const { employee, companyEmployee, signOut } = useAuth();
 
-  if (!employee) return null;
+  if (!employee && !companyEmployee) return null;
 
-  const rows = [
-    { label: "Employee ID", value: employee.employee_id },
-    { label: "Official Email", value: employee.email },
-    { label: "Mobile", value: employee.phone || "—" },
-    { label: "Designation", value: employee.designation },
-    { label: "Role", value: employee.role },
-    { label: "State", value: employee.state },
-    { label: "District", value: employee.district },
-    { label: "Block", value: employee.block || "All Blocks" },
-    { label: "Reporting Officer", value: employee.reporting_officer || "Government Admin" },
-  ];
+  const isCompany = !!companyEmployee;
+  const fullName = companyEmployee ? companyEmployee.full_name : employee!.full_name;
+  const role = companyEmployee ? companyEmployee.role : employee!.role;
+  const isActive = companyEmployee ? companyEmployee.is_active : employee!.is_active;
+
+  const rows = isCompany
+    ? [
+        { label: "Employee ID", value: companyEmployee!.employee_id },
+        { label: "Official Email", value: companyEmployee!.email },
+        { label: "Mobile", value: companyEmployee!.phone || "—" },
+        { label: "Designation", value: companyEmployee!.designation || role },
+        { label: "Role", value: companyEmployee!.role },
+        { label: "Manufacturing Unit", value: companyEmployee!.manufacturing_unit },
+        { label: "Joining Date", value: formatDate(companyEmployee!.joining_date) },
+        { label: "Reporting Manager", value: companyEmployee!.reporting_manager },
+      ]
+    : [
+        { label: "Employee ID", value: employee!.employee_id },
+        { label: "Official Email", value: employee!.email },
+        { label: "Mobile", value: employee!.phone || "—" },
+        { label: "Designation", value: employee!.designation },
+        { label: "Role", value: employee!.role },
+        { label: "State", value: employee!.state },
+        { label: "District", value: employee!.district },
+        { label: "Block", value: employee!.block || "All Blocks" },
+        { label: "Reporting Officer", value: employee!.reporting_officer || "Government Admin" },
+      ];
 
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container}>
         <LinearGradient colors={GRADIENTS.primary} style={styles.headerCard}>
           <View style={styles.avatar}>
-            <Ionicons name="person" size={32} color={COLORS.primary} />
+            <Ionicons name={isCompany ? "construct" : "person"} size={32} color={COLORS.primary} />
           </View>
-          <Text style={styles.name}>{employee.full_name}</Text>
-          <Text style={styles.role}>{employee.role}</Text>
+          <Text style={styles.name}>{fullName}</Text>
+          <Text style={styles.role}>{role}</Text>
           <View style={{ marginTop: 8 }}>
-            <StatusBadge label={employee.is_active ? "Active Employee" : "Inactive"} />
+            <StatusBadge label={isActive ? "Active Employee" : "Inactive"} />
           </View>
         </LinearGradient>
 
@@ -90,4 +107,3 @@ const styles = StyleSheet.create({
   rowLabel: { fontSize: 13, color: COLORS.textMuted, fontWeight: "600" },
   rowVal: { fontSize: 13, color: COLORS.text, fontWeight: "700", maxWidth: "58%", textAlign: "right" },
 });
-

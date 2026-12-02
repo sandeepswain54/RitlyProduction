@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/theme";
 import { useAuth } from "../contexts/AuthContext";
 import { useMobileData } from "../hooks/useMobileData";
+import { useCompanyMobileData } from "../hooks/useCompanyMobileData";
 
 // Auth & Public
 import { SplashScreen } from "../screens/auth/SplashScreen";
@@ -21,23 +22,41 @@ import { PublicAwarenessScreen } from "../screens/public/PublicAwarenessScreen";
 import { ProfileScreen } from "../screens/shared/ProfileScreen";
 import { NotificationsScreen } from "../screens/shared/NotificationsScreen";
 
-// District Officer
+// Government: District Officer
 import { DistrictDashboardScreen } from "../screens/district/DistrictDashboardScreen";
 import { DistrictInstitutionsScreen } from "../screens/district/DistrictInstitutionsScreen";
 import { DistrictReportsScreen } from "../screens/district/DistrictReportsScreen";
 import { DistrictInspectionsScreen } from "../screens/district/DistrictInspectionsScreen";
 
-// Field Officer
+// Government: Field Officer
 import { FieldDashboardScreen } from "../screens/field/FieldDashboardScreen";
 import { FieldTasksScreen } from "../screens/field/FieldTasksScreen";
 import { FieldVisitFlowScreen } from "../screens/field/FieldVisitFlowScreen";
 import { FieldHistoryScreen } from "../screens/field/FieldHistoryScreen";
 
-// Inspection Officer
+// Government: Inspection Officer
 import { InspectionDashboardScreen } from "../screens/inspection/InspectionDashboardScreen";
 import { InspectionTasksScreen } from "../screens/inspection/InspectionTasksScreen";
 import { InspectionFlowScreen } from "../screens/inspection/InspectionFlowScreen";
 import { InspectionHistoryScreen } from "../screens/inspection/InspectionHistoryScreen";
+
+// Company: Production Operator
+import { ProductionDashboardScreen } from "../screens/company/production/ProductionDashboardScreen";
+import { ProductionTasksScreen } from "../screens/company/production/ProductionTasksScreen";
+import { ProductionEntryScreen } from "../screens/company/production/ProductionEntryScreen";
+import { ProductionHistoryScreen } from "../screens/company/production/ProductionHistoryScreen";
+
+// Company: QC Inspector
+import { QcDashboardScreen } from "../screens/company/qc/QcDashboardScreen";
+import { QcBatchesScreen } from "../screens/company/qc/QcBatchesScreen";
+import { QcInspectionFlowScreen } from "../screens/company/qc/QcInspectionFlowScreen";
+import { QcHistoryScreen } from "../screens/company/qc/QcHistoryScreen";
+
+// Company: Dispatch Staff
+import { DispatchDashboardScreen } from "../screens/company/dispatch/DispatchDashboardScreen";
+import { DispatchOrdersScreen } from "../screens/company/dispatch/DispatchOrdersScreen";
+import { DispatchFlowScreen } from "../screens/company/dispatch/DispatchFlowScreen";
+import { DispatchHistoryScreen } from "../screens/company/dispatch/DispatchHistoryScreen";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -189,6 +208,165 @@ function InspectionTabs({ data, refreshing, onRefresh }: any) {
   );
 }
 
+function ProductionTabs({ data, refreshing, onRefresh }: any) {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarStyle: { borderTopColor: COLORS.border, backgroundColor: COLORS.white },
+        tabBarIcon: ({ color, size }) => {
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: "home",
+            Tasks: "checkbox",
+            Batches: "layers",
+            Profile: "person",
+          };
+          return <Ionicons name={map[route.name] || "ellipse"} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home">
+        {(props) => (
+          <ProductionDashboardScreen
+            {...props}
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Tasks">
+        {(props) => (
+          <ProductionTasksScreen
+            {...props}
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Batches">
+        {() => (
+          <ProductionHistoryScreen
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+}
+
+function QcTabs({ data, refreshing, onRefresh }: any) {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarStyle: { borderTopColor: COLORS.border, backgroundColor: COLORS.white },
+        tabBarIcon: ({ color, size }) => {
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: "home",
+            Batches: "layers",
+            Reports: "document-text",
+            Profile: "person",
+          };
+          return <Ionicons name={map[route.name] || "ellipse"} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home">
+        {(props) => (
+          <QcDashboardScreen
+            {...props}
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Batches">
+        {(props) => (
+          <QcBatchesScreen
+            {...props}
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Reports">
+        {() => (
+          <QcHistoryScreen
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+}
+
+function DispatchTabs({ data, refreshing, onRefresh }: any) {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarStyle: { borderTopColor: COLORS.border, backgroundColor: COLORS.white },
+        tabBarIcon: ({ color, size }) => {
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: "home",
+            Orders: "clipboard",
+            Dispatch: "car",
+            Profile: "person",
+          };
+          return <Ionicons name={map[route.name] || "ellipse"} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home">
+        {(props) => (
+          <DispatchDashboardScreen
+            {...props}
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Orders">
+        {(props) => (
+          <DispatchOrdersScreen
+            {...props}
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Dispatch">
+        {() => (
+          <DispatchHistoryScreen
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+}
+
 function AuthenticatedApp() {
   const { employee } = useAuth();
   const { data, refreshing, onRefresh, reload } = useMobileData();
@@ -234,8 +412,66 @@ function AuthenticatedApp() {
   );
 }
 
+function CompanyAuthenticatedApp() {
+  const { companyEmployee } = useAuth();
+  const { data, refreshing, onRefresh, reload } = useCompanyMobileData();
+
+  if (!companyEmployee) return null;
+
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {companyEmployee.role === "Production Operator" && (
+        <Stack.Screen name="ProductionRoot">
+          {() => (
+            <ProductionTabs data={data} refreshing={refreshing} onRefresh={onRefresh} />
+          )}
+        </Stack.Screen>
+      )}
+      {companyEmployee.role === "QC Inspector" && (
+        <Stack.Screen name="QcRoot">
+          {() => (
+            <QcTabs data={data} refreshing={refreshing} onRefresh={onRefresh} />
+          )}
+        </Stack.Screen>
+      )}
+      {companyEmployee.role === "Dispatch Staff" && (
+        <Stack.Screen name="DispatchRoot">
+          {() => (
+            <DispatchTabs data={data} refreshing={refreshing} onRefresh={onRefresh} />
+          )}
+        </Stack.Screen>
+      )}
+
+      <Stack.Screen name="ProductionEntry">
+        {(props) => (
+          <ProductionEntryScreen {...props} products={data.products} reload={reload} />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="QcInspectionFlow">
+        {(props) => (
+          <QcInspectionFlowScreen {...props} templates={data.qcTemplates} reload={reload} />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="DispatchFlow">
+        {(props) => (
+          <DispatchFlowScreen {...props} batches={data.batches} reload={reload} />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="Notifications">
+        {() => (
+          <NotificationsScreen
+            notifications={data.notifications}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        )}
+      </Stack.Screen>
+    </Stack.Navigator>
+  );
+}
+
 export function RootNavigator() {
-  const { employee, loading } = useAuth();
+  const { employee, companyEmployee, loading } = useAuth();
   const [showSplash, setShowSplash] = useState(true);
 
   if (showSplash) {
@@ -261,6 +497,8 @@ export function RootNavigator() {
     <NavigationContainer>
       {employee ? (
         <AuthenticatedApp />
+      ) : companyEmployee ? (
+        <CompanyAuthenticatedApp />
       ) : (
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Welcome" component={WelcomeScreen} />
@@ -274,4 +512,3 @@ export function RootNavigator() {
     </NavigationContainer>
   );
 }
-

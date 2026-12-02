@@ -4,9 +4,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
 import { PrimaryButton } from "../../components/UiComponents";
 import { useAuth } from "../../contexts/AuthContext";
-import type { GovtRole } from "../../types/mobile";
+import type { CompanyRole, GovtRole } from "../../types/mobile";
 
-const ROLES: {
+const GOVT_ROLES: {
   role: GovtRole;
   desc: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -28,9 +28,35 @@ const ROLES: {
   },
 ];
 
+const COMPANY_ROLES: {
+  role: CompanyRole;
+  desc: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  {
+    role: "Production Operator",
+    desc: "Record daily production and register manufacturing batches",
+    icon: "construct-outline",
+  },
+  {
+    role: "QC Inspector",
+    desc: "Conduct quality tests, upload evidence & approve/reject batches",
+    icon: "shield-checkmark-outline",
+  },
+  {
+    role: "Dispatch Staff",
+    desc: "Pick, pack, scan batches & create verified dispatches",
+    icon: "cube-outline",
+  },
+];
+
 export function RoleSelectScreen({ navigation }: { navigation: any }) {
-  const { setSelectedUiRole } = useAuth();
-  const [picked, setPicked] = useState<GovtRole>("Field Officer");
+  const { selectedOrg, setSelectedUiRole } = useAuth();
+  const isCompany = selectedOrg === "company";
+  const roleList = isCompany ? COMPANY_ROLES : GOVT_ROLES;
+  const [picked, setPicked] = useState<GovtRole | CompanyRole>(
+    isCompany ? "Production Operator" : "Field Officer"
+  );
 
   const handleContinue = () => {
     setSelectedUiRole(picked);
@@ -46,14 +72,20 @@ export function RoleSelectScreen({ navigation }: { navigation: any }) {
 
         <View style={styles.header}>
           <View style={styles.headerBadge}>
-            <Ionicons name="business" size={24} color={COLORS.primary} />
+            <Ionicons
+              name={isCompany ? "construct" : "business"}
+              size={24}
+              color={COLORS.primary}
+            />
           </View>
-          <Text style={styles.title}>Government Department</Text>
+          <Text style={styles.title}>
+            {isCompany ? "Company / Manufacturer" : "Government Department"}
+          </Text>
           <Text style={styles.subtitle}>Select your role to continue</Text>
         </View>
 
         <View style={{ gap: 12, flex: 1 }}>
-          {ROLES.map((item) => {
+          {roleList.map((item) => {
             const active = picked === item.role;
             return (
               <TouchableOpacity
@@ -149,4 +181,3 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
 });
-

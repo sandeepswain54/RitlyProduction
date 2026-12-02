@@ -34,10 +34,14 @@ function base64ToUint8Array(base64: string): Uint8Array {
  */
 export async function uploadEvidencePhoto(
   uri: string,
-  folder: "field-visits" | "inspections",
+  folder: "field-visits" | "inspections" | "qc-evidence" | "dispatch-proofs",
   employeeId: string,
   base64?: string | null
 ): Promise<string> {
+  const bucket =
+    folder === "qc-evidence" || folder === "dispatch-proofs"
+      ? "company-evidence"
+      : "field-evidence";
   const ext = uri.split(".").pop()?.toLowerCase() || "jpg";
   const safeExt = ["jpg", "jpeg", "png", "webp"].includes(ext) ? ext : "jpg";
   const contentType = `image/${safeExt === "jpg" ? "jpeg" : safeExt}`;
@@ -64,7 +68,7 @@ export async function uploadEvidencePhoto(
   }
 
   const { error } = await supabase.storage
-    .from("field-evidence")
+    .from(bucket)
     .upload(filePath, uploadBody, {
       contentType,
       upsert: false,
@@ -75,7 +79,7 @@ export async function uploadEvidencePhoto(
   }
 
   const { data } = supabase.storage
-    .from("field-evidence")
+    .from(bucket)
     .getPublicUrl(filePath);
 
   return data.publicUrl;

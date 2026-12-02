@@ -11,9 +11,11 @@ import {
   Link2,
   ShieldCheck,
   Truck,
+  UserCheck,
 } from "lucide-react";
 import type { OrganizationRecord } from "@/types/organization";
 import { useCompanyPortalData } from "@/hooks/useCompanyPortalData";
+import { useCompanyOperations } from "@/hooks/useCompanyOperations";
 import { PortalLayout, type PortalNavItem } from "@/components/portal/PortalLayout";
 import { CompanyDashboardOverview } from "@/components/portal/roles/company/CompanyDashboardOverview";
 import { ProductionBatchesModule } from "@/components/portal/roles/company/ProductionBatchesModule";
@@ -24,6 +26,8 @@ import { QualityComplianceModule } from "@/components/portal/roles/company/Quali
 import { ReportsAnalyticsModule } from "@/components/portal/roles/company/ReportsAnalyticsModule";
 import { CompanyProfileModule } from "@/components/portal/roles/company/CompanyProfileModule";
 import { IntegrationsApiModule } from "@/components/portal/roles/company/IntegrationsApiModule";
+import { CompanyEmployeesModule } from "@/components/portal/roles/company/CompanyEmployeesModule";
+import { CompanyMobileOpsPanel } from "@/components/portal/roles/company/CompanyMobileOpsPanel";
 
 const NAV_ITEMS: PortalNavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
@@ -32,6 +36,7 @@ const NAV_ITEMS: PortalNavItem[] = [
   { id: "dispatch", label: "Dispatch & Delivery", icon: Truck },
   { id: "inventory", label: "Inventory", icon: Layers },
   { id: "quality", label: "Quality & Compliance", icon: ShieldCheck },
+  { id: "employees", label: "Employees & Staff", icon: UserCheck },
   { id: "reports", label: "Reports & Analytics", icon: BarChart3 },
   { id: "profile", label: "Company Profile", icon: Building2 },
   { id: "integrations", label: "Integrations & API", icon: Link2 },
@@ -46,6 +51,7 @@ export function ManufacturerDashboard({
 }) {
   const { data, loading, error, refresh, runAction, uploadFile } =
     useCompanyPortalData();
+  const { ops, runOp } = useCompanyOperations();
   const [activeTab, setActiveTab] = useState("dashboard");
 
   return (
@@ -75,11 +81,14 @@ export function ManufacturerDashboard({
             <CompanyDashboardOverview data={data} onNavigate={setActiveTab} />
           )}
           {activeTab === "production" && (
-            <ProductionBatchesModule
-              data={data}
-              runAction={runAction}
-              uploadFile={uploadFile}
-            />
+            <>
+              <ProductionBatchesModule
+                data={data}
+                runAction={runAction}
+                uploadFile={uploadFile}
+              />
+              <CompanyMobileOpsPanel section="production" data={data} ops={ops} runOp={runOp} />
+            </>
           )}
           {activeTab === "orders" && (
             <OrdersContractsModule
@@ -89,7 +98,10 @@ export function ManufacturerDashboard({
             />
           )}
           {activeTab === "dispatch" && (
-            <DispatchDeliveryModule data={data} runAction={runAction} />
+            <>
+              <DispatchDeliveryModule data={data} runAction={runAction} />
+              <CompanyMobileOpsPanel section="dispatch" data={data} ops={ops} runOp={runOp} />
+            </>
           )}
           {activeTab === "inventory" && (
             <InventoryModule
@@ -99,13 +111,24 @@ export function ManufacturerDashboard({
             />
           )}
           {activeTab === "quality" && (
-            <QualityComplianceModule
-              data={data}
-              runAction={runAction}
-              uploadFile={uploadFile}
-            />
+            <>
+              <QualityComplianceModule
+                data={data}
+                runAction={runAction}
+                uploadFile={uploadFile}
+              />
+              <CompanyMobileOpsPanel section="quality" data={data} ops={ops} runOp={runOp} />
+            </>
           )}
-          {activeTab === "reports" && <ReportsAnalyticsModule data={data} />}
+          {activeTab === "employees" && (
+            <CompanyEmployeesModule data={data} ops={ops} runOp={runOp} />
+          )}
+          {activeTab === "reports" && (
+            <>
+              <ReportsAnalyticsModule data={data} />
+              <CompanyMobileOpsPanel section="reports" data={data} ops={ops} runOp={runOp} />
+            </>
+          )}
           {activeTab === "profile" && (
             <CompanyProfileModule
               data={data}

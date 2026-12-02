@@ -1,14 +1,23 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../services/supabase";
-import type { GovtEmployee, GovtRole } from "../types/mobile";
+import type {
+  CompanyEmployee,
+  CompanyRole,
+  GovtEmployee,
+  GovtRole,
+  SelectedOrgType,
+} from "../types/mobile";
 
 interface AuthContextValue {
   session: Session | null;
   employee: GovtEmployee | null;
+  companyEmployee: CompanyEmployee | null;
   loading: boolean;
-  selectedUiRole: GovtRole | null;
-  setSelectedUiRole: (role: GovtRole | null) => void;
+  selectedOrg: SelectedOrgType | null;
+  setSelectedOrg: (org: SelectedOrgType | null) => void;
+  selectedUiRole: GovtRole | CompanyRole | null;
+  setSelectedUiRole: (role: GovtRole | CompanyRole | null) => void;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
@@ -17,59 +26,103 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const VALID_ROLES: GovtRole[] = [
+const VALID_GOVT_ROLES: GovtRole[] = [
   "District Officer",
   "Field Officer",
   "Inspection Officer",
 ];
 
+const VALID_COMPANY_ROLES: CompanyRole[] = [
+  "Production Operator",
+  "QC Inspector",
+  "Dispatch Staff",
+];
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [employee, setEmployee] = useState<GovtEmployee | null>(null);
+  const [companyEmployee, setCompanyEmployee] = useState<CompanyEmployee | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedUiRole, setSelectedUiRole] = useState<GovtRole | null>(null);
+  const [selectedOrg, setSelectedOrg] = useState<SelectedOrgType | null>(null);
+  const [selectedUiRole, setSelectedUiRole] = useState<GovtRole | CompanyRole | null>(null);
 
   const loadEmployeeProfile = useCallback(async (activeSession: Session | null) => {
     if (!activeSession?.user) {
       setEmployee(null);
+      setCompanyEmployee(null);
       return null;
     }
 
-    const { data, error } = await supabase
+    // 1. Check Government Employee directory
+    const { data: govtData, error: govtErr } = await supabase
       .from("govt_employees")
       .select("*")
       .eq("auth_user_id", activeSession.user.id)
       .maybeSingle();
 
-    if (error) {
-      throw new Error(error.message);
+    if (govtErr) {
+      throw new Error(govtErr.message);
     }
 
-    const emp = data as GovtEmployee | null;
-    if (!emp) {
-      await supabase.auth.signOut();
+    const govtEmp = govtData as GovtEmployee | null;
+    if (govtEmp) {
+      if (!govtEmp.is_active) {
+        await supabase.auth.signOut();
+        setEmployee(null);
+        setCompanyEmployee(null);
+        throw new Error(
+          "Your Government employee account is currently deactivated. Contact your Government Admin."
+        );
+      }
+      if (!VALID_GOVT_ROLES.includes(govtEmp.role)) {
+        await supabase.auth.signOut();
+        setEmployee(null);
+        setCompanyEmployee(null);
+        throw new Error("Unauthorized role for the Government mobile application.");
+      }
+      setCompanyEmployee(null);
+      setEmployee(govtEmp);
+      return govtEmp;
+    }
+
+    // 2. Check Company / Manufacturer Employee directory
+    const { data: compData, error: compErr } = await supabase
+      .from("company_employees")
+      .select("*")
+      .eq("auth_user_id", activeSession.user.id)
+      .maybeSingle();
+
+    if (compErr) {
+      throw new Error(compErr.message);
+    }
+
+    const compEmp = compData as CompanyEmployee | null;
+    if (compEmp) {
+      if (!compEmp.is_active) {
+        await supabase.auth.signOut();
+        setEmployee(null);
+        setCompanyEmployee(null);
+        throw new Error(
+          "Your Company employee account is currently deactivated. Contact your Company Admin."
+        );
+      }
+      if (!VALID_COMPANY_ROLES.includes(compEmp.role)) {
+        await supabase.auth.signOut();
+        setEmployee(null);
+        setCompanyEmployee(null);
+        throw new Error("Unauthorized role for the Company mobile application.");
+      }
       setEmployee(null);
-      throw new Error(
-        "No Government Department employee profile found for this account. Contact your Government Admin."
-      );
+      setCompanyEmployee(compEmp);
+      return compEmp;
     }
 
-    if (!emp.is_active) {
-      await supabase.auth.signOut();
-      setEmployee(null);
-      throw new Error(
-        "Your employee account is currently deactivated. Contact your Government Admin."
-      );
-    }
-
-    if (!VALID_ROLES.includes(emp.role)) {
-      await supabase.auth.signOut();
-      setEmployee(null);
-      throw new Error("Unauthorized role for the Government mobile application.");
-    }
-
-    setEmployee(emp);
-    return emp;
+    await supabase.auth.signOut();
+    setEmployee(null);
+    setCompanyEmployee(null);
+    throw new Error(
+      "No active Government or Company employee profile found for this account."
+    );
   }, []);
 
   useEffect(() => {
@@ -96,6 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(nextSession);
       if (!nextSession) {
         setEmployee(null);
+        setCompanyEmployee(null);
       }
     });
 
@@ -122,6 +176,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
     setSession(null);
     setEmployee(null);
+    setCompanyEmployee(null);
+    setSelectedOrg(null);
     setSelectedUiRole(null);
   };
 
@@ -141,7 +197,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         session,
         employee,
+        companyEmployee,
         loading,
+        selectedOrg,
+        setSelectedOrg,
         selectedUiRole,
         setSelectedUiRole,
         signIn,
@@ -160,4 +219,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }
-
