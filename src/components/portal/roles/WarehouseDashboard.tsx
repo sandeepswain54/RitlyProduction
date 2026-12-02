@@ -22,6 +22,10 @@ import type { OrganizationRecord } from "@/types/organization";
 import { useSupplyChainData } from "@/hooks/useSupplyChainData";
 import { PortalLayout, type PortalNavItem } from "@/components/portal/PortalLayout";
 import { RoleReportsModule } from "@/components/shared/RoleReportsModule";
+import { WarehouseInwardModule } from "@/components/portal/roles/warehouse/WarehouseInwardModule";
+import { WarehouseStorageModule } from "@/components/portal/roles/warehouse/WarehouseStorageModule";
+import { WarehouseAllocationModule } from "@/components/portal/roles/warehouse/WarehouseAllocationModule";
+import { WarehousePickingModule } from "@/components/portal/roles/warehouse/WarehousePickingModule";
 
 const NAV_ITEMS: PortalNavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
@@ -348,10 +352,26 @@ export function WarehouseDashboard({
         </>
       )}
 
-      {(activeTab === "inward" || activeTab === "inventory" || activeTab === "returns" || activeTab === "expiry") && (
+      {activeTab === "inward" && (
+        <WarehouseInwardModule org={org} data={data} runAction={runAction} />
+      )}
+
+      {activeTab === "inventory" && (
+        <WarehouseStorageModule org={org} data={data} />
+      )}
+
+      {activeTab === "allocation" && (
+        <WarehouseAllocationModule data={data} runAction={runAction} />
+      )}
+
+      {(activeTab === "picking" || activeTab === "outward") && (
+        <WarehousePickingModule org={org} data={data} runAction={runAction} />
+      )}
+
+      {(activeTab === "returns" || activeTab === "expiry") && (
         <div className="space-y-5">
           <form onSubmit={handleReceiveInward} className="rounded-2xl border border-[#EFE9F5] bg-white p-5 space-y-3">
-            <h3 className="text-[15.5px] font-bold text-[#1E1633]">+ Receive Inward Stock</h3>
+            <h3 className="text-[15.5px] font-bold text-[#1E1633]">+ Record Return / Stock Adjustment</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <input required value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder="Batch No." className="h-10 rounded-xl border border-[#E2D6EE] px-3 text-[12.5px]" />
               <select value={productName} onChange={(e) => setProductName(e.target.value)} className="h-10 rounded-xl border border-[#E2D6EE] px-3 text-[12.5px]">
@@ -364,91 +384,9 @@ export function WarehouseDashboard({
               <input value={aisle} onChange={(e) => setAisle(e.target.value)} placeholder="Aisle Location" className="h-10 rounded-xl border border-[#E2D6EE] px-3 text-[12.5px]" />
             </div>
             <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-[#7E22CE] px-4 py-2 text-[12.5px] font-semibold text-white">
-              <Plus className="h-4 w-4" /> Receive into Warehouse
+              <Plus className="h-4 w-4" /> Save Adjustment
             </button>
           </form>
-
-          <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5">
-            <h3 className="mb-3 text-[15px] font-bold text-[#1E1633]">Warehouse Batch Inventory ({myStock.length})</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-[#EFE7F5] text-[#6E6182]">
-                    <th className="py-2 pr-3">Batch No.</th>
-                    <th className="py-2 pr-3">Product</th>
-                    <th className="py-2 pr-3">Total</th>
-                    <th className="py-2 pr-3">Allocated</th>
-                    <th className="py-2 pr-3">Available</th>
-                    <th className="py-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F4EEF9]">
-                  {myStock.map((w) => (
-                    <tr key={w.id}>
-                      <td className="py-2.5 pr-3 font-bold">{w.batch_no}</td>
-                      <td className="py-2.5 pr-3">{w.product_name}</td>
-                      <td className="py-2.5 pr-3">{w.total_qty.toLocaleString("en-IN")}</td>
-                      <td className="py-2.5 pr-3">{w.allocated_qty.toLocaleString("en-IN")}</td>
-                      <td className="py-2.5 pr-3">{w.available_qty.toLocaleString("en-IN")}</td>
-                      <td className="py-2.5 font-semibold text-[#16A34A]">{w.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {(activeTab === "allocation" || activeTab === "picking" || activeTab === "outward") && (
-        <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-[15.5px] font-bold text-[#1E1633]">
-              Supply Requests Queue ({data.supplyRequests.length})
-            </h3>
-            <select value={selectedLogisticsId} onChange={(e) => setSelectedLogisticsId(e.target.value)} className="h-9 rounded-xl border border-[#E2D6EE] px-3 text-[12.5px]">
-              <option value="">Auto-assign Logistics Partner</option>
-              {logisticsPartners.map((lp) => (
-                <option key={lp.id} value={lp.id}>{lp.org_name} ({lp.district})</option>
-              ))}
-            </select>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-[12.5px]">
-              <thead>
-                <tr className="border-b border-[#EFE7F5] text-[#6E6182]">
-                  <th className="py-2 pr-3">Request No.</th>
-                  <th className="py-2 pr-3">Requester</th>
-                  <th className="py-2 pr-3">Type</th>
-                  <th className="py-2 pr-3">Product</th>
-                  <th className="py-2 pr-3">Qty</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F4EEF9]">
-                {data.supplyRequests.map((req) => (
-                  <tr key={req.id}>
-                    <td className="py-3 pr-3 font-bold text-[#5A155D]">{req.request_no}</td>
-                    <td className="py-3 pr-3">{req.requester_name}</td>
-                    <td className="py-3 pr-3">{req.requester_type}</td>
-                    <td className="py-3 pr-3">{req.product_name}</td>
-                    <td className="py-3 pr-3">{req.quantity.toLocaleString("en-IN")}</td>
-                    <td className="py-3 pr-3 font-semibold text-[#7E22CE]">{req.status}</td>
-                    <td className="py-3 text-right">
-                      {req.status === "Pending" ? (
-                        <button type="button" disabled={busy} onClick={() => handleAllocateAndDispatch(req.id)} className="inline-flex items-center gap-1 rounded-xl bg-[#7E22CE] px-3 py-1.5 text-[11.5px] font-semibold text-white">
-                          <Truck className="h-3.5 w-3.5" /> Allocate & Dispatch
-                        </button>
-                      ) : (
-                        <span className="text-[11.5px] font-semibold text-[#16A34A]">✓ {req.status}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </div>
       )}
 

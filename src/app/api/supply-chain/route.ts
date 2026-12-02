@@ -305,6 +305,17 @@ export async function POST(request: Request) {
         return NextResponse.json({ data });
       }
 
+      case "mark_request_allocated": {
+        const { data, error } = await supabase
+          .from("supply_requests")
+          .update({ status: "Allocated" })
+          .eq("id", payload.request_id)
+          .select()
+          .single();
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ data });
+      }
+
       case "allocate_and_dispatch_request": {
         const shipment_no = `RTLP-2026-${Math.floor(1000 + Math.random() * 8999)}`;
         const [origLat, origLng] = getCoords(payload.warehouse_name || "Bhubaneswar");
