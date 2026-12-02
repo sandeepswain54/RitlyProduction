@@ -1,8 +1,8 @@
 import React, { useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { COLORS, GRADIENTS } from "../../constants/theme";
+import { COLORS } from "../../constants/theme";
 
 export function SplashScreen({ onFinish }: { onFinish: () => void }) {
   useEffect(() => {
@@ -13,14 +13,17 @@ export function SplashScreen({ onFinish }: { onFinish: () => void }) {
   return (
     <LinearGradient colors={["#FAF8FC", "#F3E8FF", "#FCE7F3"]} style={styles.container}>
       <View style={styles.centerBox}>
-        <LinearGradient colors={GRADIENTS.hero} style={styles.logoCircle}>
-          <Ionicons name="water" size={44} color={COLORS.white} />
-        </LinearGradient>
-        <Text style={styles.brand}>RitlyProduction</Text>
+        <View style={styles.logoCard}>
+          <Image
+            source={require("../../assets/ritly-logo.jpg")}
+            style={styles.logoImg}
+            resizeMode="contain"
+          />
+        </View>
         <Text style={styles.tagline}>Menstrual Health Supply Chain Platform</Text>
         <View style={styles.govtPill}>
           <Ionicons name="shield-checkmark" size={14} color={COLORS.primary} />
-          <Text style={styles.govtPillText}>Government Department Portal</Text>
+          <Text style={styles.govtPillText}>Unified Partner & Operations App</Text>
         </View>
       </View>
 
@@ -42,30 +45,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  logoCircle: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    alignItems: "center",
-    justifyContent: "center",
+  logoCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
     shadowColor: COLORS.primary,
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    elevation: 8,
-    marginBottom: 20,
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 6,
+    marginBottom: 18,
   },
-  brand: {
-    fontSize: 28,
-    fontWeight: "900",
-    color: COLORS.primaryDark,
-    letterSpacing: -0.5,
+  logoImg: {
+    width: 220,
+    height: 68,
   },
   tagline: {
     fontSize: 14,
     color: COLORS.textMuted,
     marginTop: 6,
     textAlign: "center",
-    fontWeight: "500",
+    fontWeight: "600",
   },
   govtPill: {
     marginTop: 18,
@@ -91,4 +91,3 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
 });
-

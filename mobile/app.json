@@ -1,8 +1,14 @@
 {
   "expo": {
-    "name": "RitlyProduction Govt",
+    "name": "RitlyProduction",
     "slug": "ritly-govt-mobile",
     "version": "1.0.0",
+    "icon": "./assets/ritly-logo.jpg",
+    "splash": {
+      "image": "./assets/ritly-logo.jpg",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,

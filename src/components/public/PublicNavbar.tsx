@@ -24,37 +24,12 @@ export function PublicNavbar({ activePath = "home" }: PublicNavbarProps) {
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-2.5">
-          <svg
-            viewBox="0 0 36 42"
-            className="h-8 w-8 drop-shadow-sm"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient
-                id="pubDroplet"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="100%"
-              >
-                <stop offset="0%" stopColor="#F472B6" />
-                <stop offset="55%" stopColor="#C026D3" />
-                <stop offset="100%" stopColor="#701A75" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M18 2C18 2 4 17.5 4 26.5C4 34.2 10.27 40 18 40C25.73 40 32 34.2 32 26.5C32 17.5 18 2 18 2Z"
-              fill="url(#pubDroplet)"
-            />
-          </svg>
-          <div className="leading-tight">
-            <span className="block text-[18px] font-bold tracking-tight text-[#231538]">
-              RitlyProduction
-            </span>
-            <span className="block text-[10.5px] font-medium text-[#7C718D]">
-              Menstrual Health Management
-            </span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/ritly-logo.jpg"
+            alt="RitlyProduction"
+            className="h-9 w-auto rounded-lg object-contain"
+          />
         </Link>
 
         {/* Desktop Nav */}

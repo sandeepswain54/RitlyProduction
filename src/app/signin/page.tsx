@@ -40,34 +40,13 @@ export default function SignInPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-[#FAF7FC] via-[#F5ECF9] to-[#EEDDF5] px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border border-[#EDE2F5] bg-white p-8 shadow-[0_12px_40px_-14px_rgba(90,21,93,0.18)]">
         {/* Brand */}
-        <Link href="/" className="flex items-center justify-center gap-2.5">
-          <svg viewBox="0 0 36 42" className="h-9 w-9" aria-hidden="true">
-            <defs>
-              <linearGradient
-                id="signInDroplet"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="100%"
-              >
-                <stop offset="0%" stopColor="#F472B6" />
-                <stop offset="55%" stopColor="#C026D3" />
-                <stop offset="100%" stopColor="#701A75" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M18 2C18 2 4 17.5 4 26.5C4 34.2 10.27 40 18 40C25.73 40 32 34.2 32 26.5C32 17.5 18 2 18 2Z"
-              fill="url(#signInDroplet)"
-            />
-          </svg>
-          <div className="leading-tight">
-            <span className="block text-[20px] font-bold text-[#231538]">
-              RitlyProduction
-            </span>
-            <span className="block text-[11px] font-medium text-[#7C718D]">
-              Menstrual Health Management
-            </span>
-          </div>
+        <Link href="/" className="flex items-center justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/ritly-logo.jpg"
+            alt="RitlyProduction"
+            className="h-11 w-auto rounded-lg object-contain"
+          />
         </Link>
 
         <div className="mt-6 text-center">

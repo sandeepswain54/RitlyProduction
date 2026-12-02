@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform, 
   ScrollView,
@@ -61,10 +62,11 @@ export function LoginScreen({ navigation }: { navigation: any }) {
           </TouchableOpacity>
 
           <View style={styles.brandBox}>
-            <LinearGradient colors={GRADIENTS.hero} style={styles.dropIcon}>
-              <Ionicons name="water" size={30} color={COLORS.white} />
-            </LinearGradient>
-            <Text style={styles.brandTitle}>RitlyProduction</Text>
+            <Image
+              source={require("../../assets/ritly-logo.jpg")}
+              style={styles.logoImg}
+              resizeMode="contain"
+            />
             <Text style={styles.loginTitle}>Login</Text>
             <Text style={styles.loginSub}>
               Sign in to your {orgLabel} account
@@ -153,15 +155,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   brandBox: { alignItems: "center", marginTop: 18, marginBottom: 24 },
-  dropIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  brandTitle: { fontSize: 16, fontWeight: "800", color: COLORS.primaryDark },
+  logoImg: { width: 200, height: 60, marginBottom: 6 },
   loginTitle: { fontSize: 26, fontWeight: "900", color: COLORS.text, marginTop: 8 },
   loginSub: {
     fontSize: 13,

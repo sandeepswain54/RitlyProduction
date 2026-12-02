@@ -70,54 +70,12 @@ export function Sidebar({
         {/* Brand Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-5">
           <div className="flex items-center gap-2.5">
-            {/* Droplet Logo */}
-            <div className="flex h-9 w-9 items-center justify-center">
-              <svg
-                viewBox="0 0 36 42"
-                className="h-8 w-8 drop-shadow-sm"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient
-                    id="ritlyDroplet"
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="100%"
-                  >
-                    <stop offset="0%" stopColor="#F472B6" />
-                    <stop offset="55%" stopColor="#C026D3" />
-                    <stop offset="100%" stopColor="#701A75" />
-                  </linearGradient>
-                  <linearGradient
-                    id="ritlyDropletHighlight"
-                    x1="0%"
-                    y1="0%"
-                    x2="0%"
-                    y2="100%"
-                  >
-                    <stop offset="0%" stopColor="#FBCFE8" stopOpacity="0.85" />
-                    <stop offset="100%" stopColor="#F472B6" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M18 2C18 2 4 17.5 4 26.5C4 34.2 10.27 40 18 40C25.73 40 32 34.2 32 26.5C32 17.5 18 2 18 2Z"
-                  fill="url(#ritlyDroplet)"
-                />
-                <path
-                  d="M18 6C18 6 10 17 10 24.5C10 29 12.5 32.5 16 34C13.5 31 13 26.5 14.5 21.5C15.8 17.2 18 11 18 6Z"
-                  fill="url(#ritlyDropletHighlight)"
-                />
-              </svg>
-            </div>
-            <div className="leading-tight">
-              <h1 className="text-[17px] font-bold tracking-tight text-[#231538]">
-                RitlyProduction
-              </h1>
-              <p className="text-[10.5px] font-medium text-[#7C718D]">
-                Menstrual Health Management
-              </p>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/ritly-logo.jpg"
+              alt="RitlyProduction"
+              className="h-9 w-auto rounded-lg object-contain"
+            />
           </div>
 
           {onCloseMobile && (

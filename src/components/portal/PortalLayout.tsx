@@ -42,25 +42,12 @@ export function PortalLayout({
         {/* Brand */}
         <div className="flex items-center justify-between pb-4">
           <div className="flex items-center gap-2.5">
-            <svg viewBox="0 0 36 42" className="h-7 w-7" aria-hidden="true">
-              <defs>
-                <linearGradient id="pDrop" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#F472B6" />
-                  <stop offset="55%" stopColor="#C026D3" />
-                  <stop offset="100%" stopColor="#701A75" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M18 2C18 2 4 17.5 4 26.5C4 34.2 10.27 40 18 40C25.73 40 32 34.2 32 26.5C32 17.5 18 2 18 2Z"
-                fill="url(#pDrop)"
-              />
-            </svg>
-            <div className="leading-tight">
-              <p className="text-[15px] font-bold text-[#231538]">RitlyProduction</p>
-              <p className="text-[10px] font-medium text-[#7C718D]">
-                Menstrual Health Supply Chain
-              </p>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/ritly-logo.jpg"
+              alt="RitlyProduction"
+              className="h-9 w-auto rounded-lg object-contain"
+            />
           </div>
           <button
             type="button"
