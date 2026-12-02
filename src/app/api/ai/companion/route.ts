@@ -58,13 +58,19 @@ async function callGemini(apiKey: string, model: string, parts: Record<string, u
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
         generationConfig: {
-          responseMimeType: "application/json",
           temperature: 0.5,
         },
       }),
     }
   );
 }
+
+const MODELS = [
+  "gemini-flash-lite-latest",
+  "gemini-flash-latest",
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
+];
 
 export async function POST(req: Request) {
   try {
@@ -84,7 +90,7 @@ export async function POST(req: Request) {
 Listen to or read the user's exact question (which may be in English, Hindi, or Odia).
 Answer specifically what the user asked! Do not give a generic greeting if they asked a specific question.
 Reply strictly in ${targetLang} in 1 to 3 short, friendly, easy-to-listen sentences.
-Return ONLY valid JSON with two string fields:
+Return ONLY valid JSON (no markdown fences) with two string fields:
 {"transcript": "<what the user asked>", "reply": "<your direct, helpful answer to their question in ${targetLang}>"}`;
 
     const parts: Record<string, unknown>[] = [{ text: systemPrompt }];
@@ -104,17 +110,26 @@ Return ONLY valid JSON with two string fields:
       return NextResponse.json(fallbackReply(lang, ""), { headers: CORS_HEADERS });
     }
 
-    let geminiRes = await callGemini(apiKey, "gemini-2.5-flash", parts);
-    if (!geminiRes.ok) {
-      geminiRes = await callGemini(apiKey, "gemini-flash-latest", parts);
+    let geminiRes: Response | null = null;
+    for (const model of MODELS) {
+      const attempt = await callGemini(apiKey, model, parts);
+      if (attempt.ok) {
+        geminiRes = attempt;
+        break;
+      }
     }
 
-    if (!geminiRes.ok) {
+    if (!geminiRes) {
       return NextResponse.json(fallbackReply(lang, userText), { headers: CORS_HEADERS });
     }
 
     const json = await geminiRes.json();
-    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const rawText = (json?.candidates?.[0]?.content?.parts?.[0]?.text || "")
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/```$/i, "")
+      .trim();
+
     try {
       const parsed = JSON.parse(rawText);
       return NextResponse.json(

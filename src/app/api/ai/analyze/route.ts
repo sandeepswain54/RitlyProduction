@@ -19,21 +19,23 @@ User Question: ${prompt || "Provide 3 concise, actionable operational insights a
 Keep your response clear, bulleted, and under 140 words.`;
 
     if (apiKey) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: systemPrompt }] }],
-        }),
-      });
+      for (const model of ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.0-flash"]) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: systemPrompt }] }],
+          }),
+        });
 
-      if (res.ok) {
-        const json = await res.json();
-        const text =
-          json?.candidates?.[0]?.content?.parts?.[0]?.text ||
-          "No insights generated.";
-        return NextResponse.json({ analysis: text, source: "gemini" });
+        if (res.ok) {
+          const json = await res.json();
+          const text =
+            json?.candidates?.[0]?.content?.parts?.[0]?.text ||
+            "No insights generated.";
+          return NextResponse.json({ analysis: text, source: "gemini" });
+        }
       }
     }
 
