@@ -32,7 +32,8 @@
           "cameraPermission": "Allow RitlyProduction Govt to take photos during field visits and inspections."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-audio"
     ]
   }
 }

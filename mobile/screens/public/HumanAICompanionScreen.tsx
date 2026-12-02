@@ -13,7 +13,12 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Audio } from "expo-av";
+import {
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+} from "expo-audio";
 import * as Speech from "expo-speech";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -66,9 +71,10 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
   const [isListening, setIsListening] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const recordingRef = useRef<Audio.Recording | null>(null);
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const breathAnim = useRef(new Animated.Value(1)).current;
+  const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Subtle idle breathing animation
   useEffect(() => {
@@ -115,18 +121,37 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
 
   const speakText = (text: string, targetLang: GameLang) => {
     Speech.stop();
-    if (!soundOn || !text.trim()) {
+    if (speakTimerRef.current) {
+      clearTimeout(speakTimerRef.current);
+      speakTimerRef.current = null;
+    }
+    if (!text.trim()) {
       setIsSpeaking(false);
       return;
     }
+    // Guarantee mouth animation runs for natural duration even if device lacks a TTS locale (e.g. Odia)
+    const estMs = Math.min(9000, Math.max(2600, text.length * 65));
     setIsSpeaking(true);
+    speakTimerRef.current = setTimeout(() => {
+      setIsSpeaking(false);
+    }, estMs);
+
+    if (!soundOn) return;
     Speech.speak(text, {
       language: LOCALES[targetLang] || "en-IN",
       rate: 0.94,
       pitch: 1.06,
-      onDone: () => setIsSpeaking(false),
-      onStopped: () => setIsSpeaking(false),
-      onError: () => setIsSpeaking(false),
+      onDone: () => {
+        if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
+        setIsSpeaking(false);
+      },
+      onStopped: () => {
+        if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
+        setIsSpeaking(false);
+      },
+      onError: () => {
+        // Let fallback timer finish the lip-sync animation
+      },
     });
   };
 
@@ -137,7 +162,7 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
 
-  const sendToAI = async (payload: { text?: string; audioBase64?: string }) => {
+  const sendToAI = async (payload: { text?: string; audioBase64?: string; mimeType?: string }) => {
     setIsAnalyzing(true);
     try {
       const res = await fetch(`${API_BASE}/api/ai/companion`, {
@@ -147,7 +172,7 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
           language: lang,
           text: payload.text,
           audioBase64: payload.audioBase64,
-          mimeType: "audio/mp4",
+          mimeType: payload.mimeType || "audio/mp4",
         }),
       });
       const json = await res.json();
@@ -167,16 +192,20 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
   const handleMicPress = async () => {
     if (isAnalyzing) return;
 
-    if (isListening && recordingRef.current) {
+    if (isListening) {
       // Stop recording and send to Gemini
       setIsListening(false);
       try {
-        await recordingRef.current.stopAndUnloadAsync();
-        const uri = recordingRef.current.getURI();
-        recordingRef.current = null;
+        await audioRecorder.stop();
+        const uri = audioRecorder.uri;
         if (uri) {
           const base64 = await uriToBase64(uri);
-          await sendToAI({ audioBase64: base64 });
+          const mimeType = uri.endsWith(".3gp")
+            ? "audio/3gpp"
+            : uri.endsWith(".wav")
+            ? "audio/wav"
+            : "audio/mp4";
+          await sendToAI({ audioBase64: base64, mimeType });
         }
       } catch {
         Alert.alert("Audio Error", "Could not process voice recording.");
@@ -187,21 +216,19 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
     // Start recording
     Speech.stop();
     setIsSpeaking(false);
-    const perm = await Audio.requestPermissionsAsync();
+    const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) {
       Alert.alert("Microphone Permission", "Please allow microphone access to speak with Riya.");
       return;
     }
 
     try {
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
       });
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      recordingRef.current = recording;
+      await audioRecorder.prepareToRecordAsync();
+      audioRecorder.record();
       setIsListening(true);
     } catch {
       Alert.alert("Mic Error", "Could not start microphone recording.");
@@ -217,16 +244,28 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
   return (
     <View style={styles.root}>
       {/* Realistic Full-Bleed Human AI Portrait with Lip-Sync Frame Switching */}
-      <Animated.View style={[styles.avatarWrap, { transform: [{ scale: breathAnim }] }]}>
+      <Animated.View
+        style={[
+          styles.avatarWrap,
+          {
+            transform: [
+              { scale: breathAnim },
+              { translateY: mouthOpen ? -2 : 0 },
+            ],
+          },
+        ]}
+      >
         <Image
           source={require("../../assets/ai-avatar-idle.jpg")}
           style={styles.avatarImg}
           resizeMode="cover"
+          fadeDuration={0}
         />
         <Image
           source={require("../../assets/ai-avatar-speaking.jpg")}
           style={[styles.avatarImg, styles.avatarOverlay, { opacity: mouthOpen ? 1 : 0 }]}
           resizeMode="cover"
+          fadeDuration={0}
         />
       </Animated.View>
 
