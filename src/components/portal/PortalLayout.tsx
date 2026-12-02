@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Bell, LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import type { OrganizationRecord } from "@/types/organization";
+import { NotificationBell } from "@/components/shared/NotificationBell";
 
 export interface PortalNavItem {
   id: string;
@@ -165,14 +166,11 @@ export function PortalLayout({
             <span className="hidden rounded-full bg-[#F3E8FF] px-3 py-1 text-[11px] font-semibold text-[#7E22CE] sm:inline-flex">
               {org.district}, {org.state}
             </span>
-            <button
-              type="button"
-              className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#3D2E54] hover:bg-[#F4ECF9]"
-              aria-label="Notifications"
-            >
-              <Bell className="h-[18px] w-[18px]" />
-              <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-[#EF4444]" />
-            </button>
+            <NotificationBell
+              orgId={org.id}
+              role={org.org_type}
+              onNavigate={onSelectTab}
+            />
             <button
               type="button"
               onClick={onSignOut}

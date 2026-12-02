@@ -66,6 +66,7 @@ export function DashboardShell() {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          onNavigate={setActiveNav}
         />
 
         <main className="flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-7">

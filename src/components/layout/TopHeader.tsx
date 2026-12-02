@@ -2,18 +2,21 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Crown, LogOut, Menu, Search } from "lucide-react";
+import { Crown, LogOut, Menu, Search } from "lucide-react";
+import { NotificationBell } from "@/components/shared/NotificationBell";
 
 interface TopHeaderProps {
   onOpenMobileMenu?: () => void;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
+  onNavigate?: (tab: string) => void;
 }
 
 export function TopHeader({
   onOpenMobileMenu,
   searchQuery = "",
   onSearchChange,
+  onNavigate,
 }: TopHeaderProps) {
   const router = useRouter();
 
@@ -69,14 +72,10 @@ export function TopHeader({
         </div>
 
         {/* Notification Bell */}
-        <button
-          type="button"
-          className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#3D2E54] transition-colors hover:bg-[#F4ECF9]"
-          aria-label="Notifications"
-        >
-          <Bell className="h-[19px] w-[19px]" strokeWidth={1.9} />
-          <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-[#EF4444] ring-2 ring-white" />
-        </button>
+        <NotificationBell
+          role="Super Admin"
+          onNavigate={(tab) => onNavigate?.(tab)}
+        />
 
         {/* User Profile Pill + Logout */}
         <div className="flex items-center gap-2">

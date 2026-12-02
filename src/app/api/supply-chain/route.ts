@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, getOrgSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { emitNotifications } from "@/lib/notify";
 
 const DISTRICT_COORDS: Record<string, [number, number]> = {
   Bhubaneswar: [20.2961, 85.8245],
@@ -207,6 +208,23 @@ export async function POST(request: Request) {
           .select()
           .single();
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: payload.manufacturer_org_id || null,
+            recipient_role: "Company / Manufacturer",
+            title: `New Purchase Order: ${po_number}`,
+            message: `${payload.buyer_name} ordered ${Number(payload.quantity).toLocaleString("en-IN")} ${payload.product_name}.`,
+            target_tab: "orders",
+            actor_name: payload.buyer_name,
+          },
+          {
+            recipient_role: "Super Admin",
+            title: `Govt PO Created: ${po_number}`,
+            message: `${payload.buyer_name} → ${payload.manufacturer_name} (${payload.quantity} pkts).`,
+            target_tab: "organization-management",
+            actor_name: payload.buyer_name,
+          },
+        ]);
         return NextResponse.json({ data });
       }
 
@@ -248,6 +266,25 @@ export async function POST(request: Request) {
           .from("purchase_orders")
           .update({ status: "In Transit", fulfillment_pct: 60 })
           .eq("id", payload.po_id);
+
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: payload.logistics_org_id || null,
+            recipient_role: "Logistic Partner",
+            title: `New Shipment Assigned: ${shipment_no}`,
+            message: `Pickup ${payload.quantity} ${payload.product_name} from ${payload.origin_name} → ${payload.destination_name}.`,
+            target_tab: "shipments",
+            actor_name: payload.origin_name,
+          },
+          {
+            recipient_org_id: payload.warehouse_org_id || null,
+            recipient_role: "Warehouse",
+            title: `Incoming Dispatch: ${shipment_no}`,
+            message: `${payload.quantity} ${payload.product_name} dispatched to ${payload.destination_name}.`,
+            target_tab: "inward",
+            actor_name: payload.origin_name,
+          },
+        ]);
 
         return NextResponse.json({ data: shipment });
       }
@@ -302,6 +339,23 @@ export async function POST(request: Request) {
           .select()
           .single();
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: payload.warehouse_org_id || null,
+            recipient_role: "Warehouse",
+            title: `New Supply Request: ${request_no}`,
+            message: `${payload.requester_name} (${payload.requester_type}) requested ${payload.quantity} ${payload.product_name}.`,
+            target_tab: "allocation",
+            actor_name: payload.requester_name,
+          },
+          {
+            recipient_role: "Government Department",
+            title: `Institution Supply Request: ${request_no}`,
+            message: `${payload.requester_name} requested ${payload.quantity} ${payload.product_name}.`,
+            target_tab: "institutions",
+            actor_name: payload.requester_name,
+          },
+        ]);
         return NextResponse.json({ data });
       }
 
@@ -313,6 +367,16 @@ export async function POST(request: Request) {
           .select()
           .single();
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: data.requester_org_id,
+            recipient_role: data.requester_type,
+            title: `Supply Allocated: ${data.request_no}`,
+            message: `Warehouse approved allocation of ${data.quantity} ${data.product_name}.`,
+            target_tab: "orders",
+            actor_name: data.warehouse_name,
+          },
+        ]);
         return NextResponse.json({ data });
       }
 
@@ -354,6 +418,25 @@ export async function POST(request: Request) {
           .from("supply_requests")
           .update({ status: "In Transit" })
           .eq("id", payload.request_id);
+
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: payload.logistics_org_id || null,
+            recipient_role: "Logistic Partner",
+            title: `New Delivery Assigned: ${shipment_no}`,
+            message: `Deliver ${payload.quantity} ${payload.product_name} from ${payload.warehouse_name} → ${payload.requester_name}.`,
+            target_tab: "shipments",
+            actor_name: payload.warehouse_name,
+          },
+          {
+            recipient_org_id: payload.requester_org_id || null,
+            recipient_role: "Educational Institution",
+            title: `Order Dispatched: ${payload.request_no}`,
+            message: `Your ${payload.quantity} ${payload.product_name} are on the way via ${shipment_no}.`,
+            target_tab: "track",
+            actor_name: payload.warehouse_name,
+          },
+        ]);
 
         if (payload.stock_id) {
           const { data: stockRow } = await supabase
@@ -426,6 +509,24 @@ export async function POST(request: Request) {
               .eq("request_no", shipment.reference_no);
           }
         }
+
+        await emitNotifications(supabase, [
+          {
+            recipient_role: "Government Department",
+            title: `Shipment ${payload.status}: ${shipment.shipment_no}`,
+            message: `${shipment.quantity} ${shipment.product_name} → ${shipment.destination_name} is now ${payload.status}.`,
+            target_tab: "distribution",
+            actor_name: shipment.logistics_name,
+          },
+          {
+            recipient_org_id: shipment.destination_org_id || null,
+            recipient_role: shipment.reference_type === "PO" ? "Warehouse" : "Educational Institution",
+            title: `Delivery ${payload.status}: ${shipment.shipment_no}`,
+            message: `${shipment.quantity} ${shipment.product_name} (${shipment.reference_no}) marked ${payload.status}.`,
+            target_tab: shipment.reference_type === "PO" ? "inventory" : "track",
+            actor_name: shipment.logistics_name,
+          },
+        ]);
 
         return NextResponse.json({ data: shipment });
       }
@@ -502,6 +603,15 @@ export async function POST(request: Request) {
           .select()
           .single();
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await emitNotifications(supabase, [
+          {
+            recipient_role: "Super Admin",
+            title: `New Grievance: ${payload.subject}`,
+            message: `${payload.org_name} (${payload.org_type}) raised a support ticket.`,
+            target_tab: "platform-monitoring",
+            actor_name: payload.org_name,
+          },
+        ]);
         return NextResponse.json({ data });
       }
 

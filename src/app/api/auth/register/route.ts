@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { hashPassword, setOrgSessionCookie } from "@/lib/auth";
+import { emitNotifications } from "@/lib/notify";
 import type { OrgType } from "@/types/organization";
 
 const VALID_ORG_TYPES: OrgType[] = [
@@ -114,6 +115,16 @@ export async function POST(request: Request) {
     }
 
     await setOrgSessionCookie(inserted.id, inserted.email);
+
+    await emitNotifications(supabase, [
+      {
+        recipient_role: "Super Admin",
+        title: "New Organization Registration",
+        message: `${inserted.org_name} (${inserted.org_type}) submitted registration ${inserted.application_id}.`,
+        target_tab: "approval-verification",
+        actor_name: inserted.org_name,
+      },
+    ]);
 
     return NextResponse.json(
       { organization: inserted, application_id: inserted.application_id },

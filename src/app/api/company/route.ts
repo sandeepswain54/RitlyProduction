@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { getOrgSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { emitNotifications } from "@/lib/notify";
 
 const DISTRICT_COORDS: Record<string, [number, number]> = {
   Bhubaneswar: [20.2961, 85.8245],
@@ -417,6 +418,16 @@ export async function POST(request: Request) {
           .select()
           .single();
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: data.buyer_org_id,
+            recipient_role: "Government Department",
+            title: `Order ${payload.status}: ${data.po_number}`,
+            message: `${data.manufacturer_name} updated ${data.po_number} to ${payload.status}.`,
+            target_tab: "procurement",
+            actor_name: data.manufacturer_name,
+          },
+        ]);
         return NextResponse.json({ data });
       }
 
@@ -584,6 +595,32 @@ export async function POST(request: Request) {
               .eq("id", payload.po_id);
           }
         }
+
+        await emitNotifications(supabase, [
+          {
+            recipient_org_id: payload.logistics_org_id || null,
+            recipient_role: "Logistic Partner",
+            title: `New Shipment Assigned: ${shipment_no}`,
+            message: `Pickup ${dispatchQty} ${batch.product_name} from ${payload.origin_name} → ${payload.destination_name}.`,
+            target_tab: "shipments",
+            actor_name: payload.origin_name,
+          },
+          {
+            recipient_org_id: payload.warehouse_org_id || null,
+            recipient_role: "Warehouse",
+            title: `Incoming Dispatch: ${shipment_no}`,
+            message: `${dispatchQty} ${batch.product_name} dispatched to ${payload.destination_name}.`,
+            target_tab: "inward",
+            actor_name: payload.origin_name,
+          },
+          {
+            recipient_role: "Government Department",
+            title: `PO Dispatched: ${payload.po_number}`,
+            message: `${dispatchQty} ${batch.product_name} dispatched via ${shipment_no}.`,
+            target_tab: "distribution",
+            actor_name: payload.origin_name,
+          },
+        ]);
 
         return NextResponse.json({ data: shipment });
       }
