@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ClipboardList, Plus } from "lucide-react";
 import type { OrgOperationsState } from "@/hooks/useOrgOperations";
+import { TaskProofVerificationCard } from "@/components/portal/roles/shared/TaskProofVerificationCard";
 
 export function OrgMobileOpsPanel({
   orgType,
@@ -115,6 +116,19 @@ export function OrgMobileOpsPanel({
       {assignedMsg && (
         <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[12.5px] font-semibold text-[#15803D]">
           {assignedMsg}
+        </div>
+      )}
+
+      {ops.tasks.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="text-[13px] font-bold text-[#4C3E61]">
+            Assigned Tasks & Gemini AI Proof Verification ({ops.tasks.length})
+          </h4>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {ops.tasks.slice(0, 6).map((t) => (
+              <TaskProofVerificationCard key={t.id} task={t} />
+            ))}
+          </div>
         </div>
       )}
 

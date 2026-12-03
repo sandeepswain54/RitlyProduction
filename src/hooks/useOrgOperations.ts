@@ -34,8 +34,16 @@ export interface OrgTaskRecord {
   reference_no: string;
   location: string;
   target_qty: number;
+  instructions?: string;
   status: string;
   created_at: string;
+  proof_photo_url?: string;
+  proof_submitted_at?: string | null;
+  proof_notes?: string;
+  ai_verified?: boolean | null;
+  ai_confidence?: string;
+  ai_verification_result?: string;
+  ai_verified_at?: string | null;
 }
 
 export interface OrgGenericRow {

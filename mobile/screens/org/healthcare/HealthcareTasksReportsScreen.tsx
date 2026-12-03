@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { useAuth } from "../../../contexts/AuthContext";
 import { Card, EmptyState, StatTile, StatusBadge } from "../../../components/UiComponents";
+import { TaskProofModal } from "../../../components/TaskProofModal";
 import { supabase } from "../../../services/supabase";
 import type { OrgMobileDataState } from "../../../hooks/useOrgMobileData";
 
@@ -15,11 +16,12 @@ export function HealthcareTasksScreen({
   reload: () => Promise<void>;
 }) {
   const { orgEmployee } = useAuth();
+  const [proofTask, setProofTask] = useState<any | null>(null);
   const myTasks = data.tasks.filter(
     (t) => !t.assigned_to_employee_id || t.assigned_to_employee_id === orgEmployee?.id
   );
 
-  const updateStatus = async (taskId: string, status: "In Progress" | "Completed") => {
+  const updateStatus = async (taskId: string, status: "In Progress") => {
     const { error } = await supabase
       .from("org_operational_tasks")
       .update({ status })
@@ -63,10 +65,10 @@ export function HealthcareTasksScreen({
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity
-                    onPress={() => updateStatus(t.id, "Completed")}
+                    onPress={() => setProofTask(t)}
                     style={styles.primaryBtn}
                   >
-                    <Text style={styles.primaryBtnText}>Complete</Text>
+                    <Text style={styles.primaryBtnText}>Upload Proof & Complete</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -74,6 +76,17 @@ export function HealthcareTasksScreen({
           ))
         )}
       </ScrollView>
+      {orgEmployee && (
+        <TaskProofModal
+          task={proofTask}
+          employeeId={orgEmployee.id}
+          employeeName={orgEmployee.full_name}
+          orgId={orgEmployee.org_id}
+          orgType={orgEmployee.org_type}
+          onClose={() => setProofTask(null)}
+          onSubmitted={reload}
+        />
+      )}
     </SafeAreaView>
   );
 }

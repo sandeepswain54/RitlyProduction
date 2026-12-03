@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Building2, CheckCircle2, ClipboardList, Plus, ShieldCheck } from "lucide-react";
 import type { OrgOperationsState } from "@/hooks/useOrgOperations";
+import { TaskProofVerificationCard } from "@/components/portal/roles/shared/TaskProofVerificationCard";
 
 export function NgoHealthcareOpsPanel({
   orgType,
@@ -116,24 +117,11 @@ export function NgoHealthcareOpsPanel({
 
         <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5">
           <h3 className="text-[15px] font-bold text-[#1E1633] mb-3">
-            Live Staff Task Monitor ({ops.tasks.length})
+            Live Staff Task Monitor & AI Proof ({ops.tasks.length})
           </h3>
-          <div className="space-y-2 max-h-64 overflow-y-auto">
+          <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
             {ops.tasks.map((t) => (
-              <div
-                key={t.id}
-                className="flex items-center justify-between rounded-xl border border-[#F4EEF9] px-3 py-2 text-[12.5px]"
-              >
-                <div>
-                  <p className="font-semibold text-[#1E1633]">{t.title}</p>
-                  <p className="text-[11px] text-[#7C718D]">
-                    {t.assigned_to_name} • {t.location || t.task_type}
-                  </p>
-                </div>
-                <span className="rounded-full bg-[#F3E8FF] px-2.5 py-0.5 text-[11px] font-bold text-[#7E22CE]">
-                  {t.status}
-                </span>
-              </div>
+              <TaskProofVerificationCard key={t.id} task={t} />
             ))}
             {ops.tasks.length === 0 && (
               <p className="text-[12.5px] text-[#7C718D]">No tasks assigned yet.</p>
