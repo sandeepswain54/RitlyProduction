@@ -66,10 +66,10 @@ async function callGemini(apiKey: string, model: string, parts: Record<string, u
 }
 
 const MODELS = [
-  "gemini-flash-lite-latest",
-  "gemini-flash-latest",
-  "gemini-2.5-flash",
   "gemini-2.0-flash",
+  "gemini-2.5-flash",
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest",
 ];
 
 export async function POST(req: Request) {
@@ -111,8 +111,10 @@ Return ONLY valid JSON (no markdown fences) with two string fields:
     }
 
     let geminiRes: Response | null = null;
+    let lastStatus = 0;
     for (const model of MODELS) {
       const attempt = await callGemini(apiKey, model, parts);
+      lastStatus = attempt.status;
       if (attempt.ok) {
         geminiRes = attempt;
         break;
@@ -120,7 +122,10 @@ Return ONLY valid JSON (no markdown fences) with two string fields:
     }
 
     if (!geminiRes) {
-      return NextResponse.json(fallbackReply(lang, userText), { headers: CORS_HEADERS });
+      return NextResponse.json(
+        { ...fallbackReply(lang, userText), debugStatus: lastStatus },
+        { headers: CORS_HEADERS }
+      );
     }
 
     const json = await geminiRes.json();

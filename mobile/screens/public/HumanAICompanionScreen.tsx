@@ -46,19 +46,26 @@ const LOCALES: Record<GameLang, string> = {
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://ritlyproduction.vercel.app";
 
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let out = "";
+  const len = bytes.length;
+  for (let i = 0; i < len; i += 3) {
+    const b1 = bytes[i];
+    const b2 = i + 1 < len ? bytes[i + 1] : 0;
+    const b3 = i + 2 < len ? bytes[i + 2] : 0;
+    out += chars[b1 >> 2];
+    out += chars[((b1 & 3) << 4) | (b2 >> 4)];
+    out += i + 1 < len ? chars[((b2 & 15) << 2) | (b3 >> 6)] : "=";
+    out += i + 2 < len ? chars[b3 & 63] : "=";
+  }
+  return out;
+}
+
 async function uriToBase64(uri: string): Promise<string> {
   const res = await fetch(uri);
-  const blob = await res.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = String(reader.result || "");
-      const idx = result.indexOf(",");
-      resolve(idx >= 0 ? result.slice(idx + 1) : result);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
+  const buffer = await res.arrayBuffer();
+  return uint8ArrayToBase64(new Uint8Array(buffer));
 }
 
 export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
@@ -74,6 +81,7 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const breathAnim = useRef(new Animated.Value(1)).current;
+  const mouthAnim = useRef(new Animated.Value(0)).current;
   const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Subtle idle breathing animation
@@ -91,17 +99,30 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
     };
   }, [breathAnim]);
 
-  // Real-time lip-sync mouth movement while speaking
+  // Smooth real-time lip-sync mouth movement while speaking
   useEffect(() => {
     if (!isSpeaking) {
       setMouthOpen(false);
+      mouthAnim.setValue(0);
       return;
     }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(mouthAnim, { toValue: 1, duration: 95, useNativeDriver: true }),
+        Animated.timing(mouthAnim, { toValue: 0.2, duration: 85, useNativeDriver: true }),
+        Animated.timing(mouthAnim, { toValue: 0.9, duration: 110, useNativeDriver: true }),
+        Animated.timing(mouthAnim, { toValue: 0, duration: 90, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
     const interval = setInterval(() => {
       setMouthOpen((m) => !m);
     }, 145);
-    return () => clearInterval(interval);
-  }, [isSpeaking]);
+    return () => {
+      loop.stop();
+      clearInterval(interval);
+    };
+  }, [isSpeaking, mouthAnim]);
 
   // Mic listening pulse ring
   useEffect(() => {
@@ -193,17 +214,27 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
     if (isAnalyzing) return;
 
     if (isListening) {
-      // Stop recording and send to Gemini
+      // Stop recording and restore speaker playback mode before TTS
       setIsListening(false);
       try {
         await audioRecorder.stop();
+        await setAudioModeAsync({
+          allowsRecording: false,
+          playsInSilentMode: true,
+        });
         const uri = audioRecorder.uri;
         if (uri) {
           const base64 = await uriToBase64(uri);
+          if (!base64 || base64.length < 50) {
+            Alert.alert("Audio Empty", "Please hold or speak clearly into the mic and tap again.");
+            return;
+          }
           const mimeType = uri.endsWith(".3gp")
             ? "audio/3gpp"
             : uri.endsWith(".wav")
             ? "audio/wav"
+            : uri.endsWith(".aac")
+            ? "audio/aac"
             : "audio/mp4";
           await sendToAI({ audioBase64: base64, mimeType });
         }
@@ -261,9 +292,9 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
           resizeMode="cover"
           fadeDuration={0}
         />
-        <Image
+        <Animated.Image
           source={require("../../assets/ai-avatar-speaking.jpg")}
-          style={[styles.avatarImg, styles.avatarOverlay, { opacity: mouthOpen ? 1 : 0 }]}
+          style={[styles.avatarImg, styles.avatarOverlay, { opacity: mouthAnim }]}
           resizeMode="cover"
           fadeDuration={0}
         />
