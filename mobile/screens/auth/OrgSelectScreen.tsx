@@ -25,9 +25,10 @@ const ORGANIZATIONS: {
   {
     id: "ngo",
     title: "NGO",
-    subtitle: "Community outreach & distribution",
+    subtitle: "Field Worker, Health Educator & Survey Officer",
     icon: "people",
-    enabled: false,
+    enabled: true,
+    orgType: "ngo",
   },
   {
     id: "edu",
@@ -40,9 +41,10 @@ const ORGANIZATIONS: {
   {
     id: "health",
     title: "Healthcare Organization",
-    subtitle: "Clinics & health centers",
+    subtitle: "Healthcare Worker, Pharmacist, Educator & Inspector",
     icon: "medkit",
-    enabled: false,
+    enabled: true,
+    orgType: "healthcare",
   },
   {
     id: "company",

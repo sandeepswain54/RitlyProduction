@@ -18,9 +18,14 @@ import { useSupplyChainData } from "@/hooks/useSupplyChainData";
 import { PortalLayout, type PortalNavItem } from "@/components/portal/PortalLayout";
 import { OpenStreetMapView } from "@/components/shared/OpenStreetMapView";
 import { RoleReportsModule } from "@/components/shared/RoleReportsModule";
+import { useOrgOperations } from "@/hooks/useOrgOperations";
+import { OrgEmployeesModule } from "@/components/portal/roles/shared/OrgEmployeesModule";
+import { NgoHealthcareOpsPanel } from "@/components/portal/roles/shared/NgoHealthcareOpsPanel";
 
 const NAV_ITEMS: PortalNavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
+  { id: "employees", label: "Employees & Staff", icon: Users },
+  { id: "mobile_ops", label: "Field Ops & Analytics", icon: Calendar },
   { id: "request", label: "Place Supply Request", icon: ShoppingCart },
   { id: "orders", label: "My Orders & Deliveries", icon: Box },
   { id: "inventory", label: "Inventory & Stock", icon: Box },
@@ -39,6 +44,7 @@ export function NgoDashboard({
   onSignOut: () => void;
 }) {
   const { data, runAction } = useSupplyChainData();
+  const { ops, runOp } = useOrgOperations("ngo");
   const [activeTab, setActiveTab] = useState("dashboard");
   const [busy, setBusy] = useState(false);
 
@@ -362,6 +368,14 @@ export function NgoDashboard({
             ))}
           </div>
         </div>
+      )}
+
+      {activeTab === "employees" && (
+        <OrgEmployeesModule orgType="ngo" ops={ops} runOp={runOp} />
+      )}
+
+      {activeTab === "mobile_ops" && (
+        <NgoHealthcareOpsPanel orgType="ngo" ops={ops} runOp={runOp} />
       )}
 
       {activeTab === "settings" && (

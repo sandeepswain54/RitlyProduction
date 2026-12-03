@@ -52,6 +52,12 @@ const VALID_ORG_ROLES: OrgEmployeeRole[] = [
   "Driver",
   "Delivery Agent",
   "Fleet Supervisor",
+  "Field Worker",
+  "Health Educator",
+  "Survey Officer",
+  "Healthcare Worker",
+  "Pharmacist / Storekeeper",
+  "Facility Inspector",
 ];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

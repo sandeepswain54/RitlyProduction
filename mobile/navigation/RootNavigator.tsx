@@ -79,6 +79,23 @@ import { LogisticsTripScreen } from "../screens/org/logistics/LogisticsTripScree
 import { LogisticsDeliveryConfirmScreen } from "../screens/org/logistics/LogisticsDeliveryConfirmScreen";
 import { LogisticsFleetScreen } from "../screens/org/logistics/LogisticsFleetScreen";
 
+// NGO
+import { NgoRoleDashboardScreen } from "../screens/org/ngo/NgoRoleDashboardScreen";
+import { NgoFieldWorkerOpsScreen } from "../screens/org/ngo/NgoFieldWorkerOpsScreen";
+import { NgoHealthEducatorOpsScreen } from "../screens/org/ngo/NgoHealthEducatorOpsScreen";
+import { NgoSurveyOfficerOpsScreen } from "../screens/org/ngo/NgoSurveyOfficerOpsScreen";
+import { NgoReportsScreen, NgoTasksScreen } from "../screens/org/ngo/NgoReportsTasksScreen";
+
+// Healthcare Organization
+import { HealthcareRoleDashboardScreen } from "../screens/org/healthcare/HealthcareRoleDashboardScreen";
+import { HealthcareWorkerOpsScreen } from "../screens/org/healthcare/HealthcareWorkerOpsScreen";
+import { PharmacistStorekeeperOpsScreen } from "../screens/org/healthcare/PharmacistStorekeeperOpsScreen";
+import { FacilityInspectorOpsScreen } from "../screens/org/healthcare/FacilityInspectorOpsScreen";
+import {
+  HealthcareReportsScreen,
+  HealthcareTasksScreen,
+} from "../screens/org/healthcare/HealthcareTasksReportsScreen";
+
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -592,6 +609,142 @@ function LogisticsTabs({ data, refreshing, onRefresh, reload }: any) {
   );
 }
 
+function NgoTabs({ data, refreshing, onRefresh, reload }: any) {
+  const { orgEmployee } = useAuth();
+  const role = orgEmployee?.role;
+
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarStyle: { borderTopColor: COLORS.border, backgroundColor: COLORS.white },
+        tabBarIcon: ({ color, size }) => {
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: "home",
+            Tasks: "list",
+            Operations: "apps",
+            Reports: "bar-chart",
+            Profile: "person",
+          };
+          return <Ionicons name={map[route.name] || "ellipse"} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home">
+        {(props) => (
+          <NgoRoleDashboardScreen
+            {...props}
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            reload={reload}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Tasks">
+        {() => <NgoTasksScreen data={data} reload={reload} />}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Operations"
+        options={{
+          title:
+            role === "Field Worker"
+              ? "Distribute"
+              : role === "Health Educator"
+              ? "Sessions"
+              : "Surveys",
+        }}
+      >
+        {(props) =>
+          role === "Health Educator" ? (
+            <NgoHealthEducatorOpsScreen {...props} data={data} reload={reload} />
+          ) : role === "Survey Officer" ? (
+            <NgoSurveyOfficerOpsScreen {...props} data={data} reload={reload} />
+          ) : (
+            <NgoFieldWorkerOpsScreen {...props} data={data} reload={reload} />
+          )
+        }
+      </Tab.Screen>
+      <Tab.Screen name="Reports">
+        {() => <NgoReportsScreen data={data} />}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+}
+
+function HealthcareTabs({ data, refreshing, onRefresh, reload }: any) {
+  const { orgEmployee } = useAuth();
+  const role = orgEmployee?.role;
+
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarStyle: { borderTopColor: COLORS.border, backgroundColor: COLORS.white },
+        tabBarIcon: ({ color, size }) => {
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: "home",
+            Tasks: "list",
+            Operations: "medkit",
+            Reports: "bar-chart",
+            Profile: "person",
+          };
+          return <Ionicons name={map[route.name] || "ellipse"} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home">
+        {(props) => (
+          <HealthcareRoleDashboardScreen
+            {...props}
+            data={data}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            reload={reload}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen name="Tasks">
+        {() => <HealthcareTasksScreen data={data} reload={reload} />}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Operations"
+        options={{
+          title:
+            role === "Pharmacist / Storekeeper"
+              ? "Stock"
+              : role === "Health Educator"
+              ? "Education"
+              : role === "Facility Inspector"
+              ? "Inspect"
+              : "Provide",
+        }}
+      >
+        {(props) =>
+          role === "Pharmacist / Storekeeper" ? (
+            <PharmacistStorekeeperOpsScreen {...props} data={data} reload={reload} />
+          ) : role === "Health Educator" ? (
+            <NgoHealthEducatorOpsScreen {...props} data={data} reload={reload} />
+          ) : role === "Facility Inspector" ? (
+            <FacilityInspectorOpsScreen {...props} data={data} reload={reload} />
+          ) : (
+            <HealthcareWorkerOpsScreen {...props} data={data} reload={reload} />
+          )
+        }
+      </Tab.Screen>
+      <Tab.Screen name="Reports">
+        {() => <HealthcareReportsScreen data={data} />}
+      </Tab.Screen>
+      <Tab.Screen name="Profile" component={ProfileScreen} />
+    </Tab.Navigator>
+  );
+}
+
 function OrgAuthenticatedApp() {
   const { orgEmployee } = useAuth();
   const { data, refreshing, onRefresh, reload } = useOrgMobileData();
@@ -613,6 +766,16 @@ function OrgAuthenticatedApp() {
       {orgEmployee.org_type === "logistics" && (
         <Stack.Screen name="LogisticsRoot">
           {() => <LogisticsTabs data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+        </Stack.Screen>
+      )}
+      {orgEmployee.org_type === "ngo" && (
+        <Stack.Screen name="NgoRoot">
+          {() => <NgoTabs data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
+        </Stack.Screen>
+      )}
+      {orgEmployee.org_type === "healthcare" && (
+        <Stack.Screen name="HealthcareRoot">
+          {() => <HealthcareTabs data={data} refreshing={refreshing} onRefresh={onRefresh} reload={reload} />}
         </Stack.Screen>
       )}
 

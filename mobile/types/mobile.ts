@@ -154,7 +154,9 @@ export type SelectedOrgType =
   | "company"
   | "institution"
   | "warehouse"
-  | "logistics";
+  | "logistics"
+  | "ngo"
+  | "healthcare";
 
 export type OrgEmployeeRole =
   | "Institution Coordinator"
@@ -166,13 +168,19 @@ export type OrgEmployeeRole =
   | "Dispatch Operator"
   | "Driver"
   | "Delivery Agent"
-  | "Fleet Supervisor";
+  | "Fleet Supervisor"
+  | "Field Worker"
+  | "Health Educator"
+  | "Survey Officer"
+  | "Healthcare Worker"
+  | "Pharmacist / Storekeeper"
+  | "Facility Inspector";
 
 export interface OrgEmployee {
   id: string;
   auth_user_id: string | null;
   org_id: string;
-  org_type: "institution" | "warehouse" | "logistics";
+  org_type: "institution" | "warehouse" | "logistics" | "ngo" | "healthcare";
   employee_id: string;
   full_name: string;
   email: string;
@@ -181,6 +189,12 @@ export interface OrgEmployee {
   role: OrgEmployeeRole;
   department_unit: string;
   assigned_location: string;
+  district?: string;
+  block?: string;
+  village?: string;
+  operational_area?: string;
+  assigned_facility_id?: string | null;
+  permissions?: string[];
   reporting_manager: string;
   joining_date: string;
   is_active: boolean;

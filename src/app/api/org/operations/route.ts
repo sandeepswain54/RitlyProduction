@@ -67,6 +67,50 @@ export async function GET(req: Request) {
     });
   }
 
+  if (orgType === "ngo") {
+    const [ben, dist, short, sess, surv, resp] = await Promise.all([
+      supabase.from("ngo_beneficiaries").select("id, beneficiary_code, age_group, category, village, block, consent_given, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
+      supabase.from("ngo_distribution_records").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
+      supabase.from("ngo_shortage_requests").select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+      supabase.from("awareness_sessions").select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+      supabase.from("surveys").select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+      supabase.from("survey_responses").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
+    ]);
+    return NextResponse.json({
+      employees: empRes.data ?? [],
+      tasks: tasksRes.data ?? [],
+      ngoBeneficiaries: ben.data ?? [],
+      ngoDistributions: dist.data ?? [],
+      ngoShortageRequests: short.data ?? [],
+      awarenessSessions: sess.data ?? [],
+      surveys: surv.data ?? [],
+      surveyResponses: resp.data ?? [],
+    });
+  }
+
+  if (orgType === "healthcare") {
+    const [fac, inv, rec, iss, adj, insp, sess] = await Promise.all([
+      supabase.from("facilities").select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+      supabase.from("healthcare_inventory").select("*").eq("org_id", orgId).order("updated_at", { ascending: false }),
+      supabase.from("healthcare_stock_receipts").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
+      supabase.from("healthcare_stock_issues").select("id, issue_code, facility_name, employee_name, patient_category, distribution_purpose, product_name, batch_no, quantity, follow_up_date, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
+      supabase.from("healthcare_stock_adjustments").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(50),
+      supabase.from("healthcare_inspections").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(100),
+      supabase.from("awareness_sessions").select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+    ]);
+    return NextResponse.json({
+      employees: empRes.data ?? [],
+      tasks: tasksRes.data ?? [],
+      facilities: fac.data ?? [],
+      hcInventory: inv.data ?? [],
+      hcReceipts: rec.data ?? [],
+      hcIssues: iss.data ?? [],
+      hcAdjustments: adj.data ?? [],
+      hcInspections: insp.data ?? [],
+      awarenessSessions: sess.data ?? [],
+    });
+  }
+
   const [trips, deliveries] = await Promise.all([
     supabase.from("logistics_trips").select("*").eq("logistics_org_id", orgId).order("created_at", { ascending: false }),
     supabase.from("delivery_confirmations").select("*").eq("logistics_org_id", orgId).order("created_at", { ascending: false }),
@@ -153,6 +197,11 @@ export async function POST(req: Request) {
             assigned_location: String(payload.assigned_location || ""),
             reporting_manager: String(payload.reporting_manager || "Organization Admin"),
             joining_date: String(payload.joining_date || new Date().toISOString().slice(0, 10)),
+            district: String(payload.district || ""),
+            block: String(payload.block || ""),
+            village: String(payload.village || ""),
+            operational_area: String(payload.operational_area || ""),
+            permissions: Array.isArray(payload.permissions) ? payload.permissions : [],
             is_active: true,
           })
           .select()
@@ -166,6 +215,67 @@ export async function POST(req: Request) {
         const { error } = await supabase
           .from("org_employees")
           .update({ is_active: Boolean(payload.is_active) })
+          .eq("id", payload.id)
+          .eq("org_id", orgId);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ ok: true });
+      }
+
+      case "update_employee": {
+        const { error } = await supabase
+          .from("org_employees")
+          .update({
+            full_name: String(payload.full_name || ""),
+            phone: String(payload.phone || ""),
+            role: String(payload.role || ""),
+            designation: String(payload.designation || payload.role || ""),
+            assigned_location: String(payload.assigned_location || ""),
+            district: String(payload.district || ""),
+            block: String(payload.block || ""),
+            village: String(payload.village || ""),
+            operational_area: String(payload.operational_area || ""),
+          })
+          .eq("id", payload.id)
+          .eq("org_id", orgId);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ ok: true });
+      }
+
+      case "create_facility": {
+        const code = String(payload.facility_code || `FAC-${Math.floor(100 + Math.random() * 899)}`);
+        const { error } = await supabase.from("facilities").insert({
+          org_id: orgId,
+          facility_code: code,
+          facility_name: String(payload.facility_name || ""),
+          facility_type: String(payload.facility_type || "PHC"),
+          district: String(payload.district || ""),
+          block: String(payload.block || ""),
+          address: String(payload.address || ""),
+          incharge_name: String(payload.incharge_name || ""),
+          phone: String(payload.phone || ""),
+        });
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ ok: true });
+      }
+
+      case "create_survey": {
+        const code = `SRV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`;
+        const { error } = await supabase.from("surveys").insert({
+          survey_code: code,
+          org_id: orgId,
+          title: String(payload.title || "Community Needs Survey"),
+          target_area: String(payload.target_area || ""),
+          assigned_to_employee_id: payload.assigned_to_employee_id || null,
+          status: "Active",
+        });
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        return NextResponse.json({ ok: true });
+      }
+
+      case "update_shortage_status": {
+        const { error } = await supabase
+          .from("ngo_shortage_requests")
+          .update({ status: String(payload.status || "Approved") })
           .eq("id", payload.id)
           .eq("org_id", orgId);
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });

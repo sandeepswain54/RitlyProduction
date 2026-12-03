@@ -63,6 +63,25 @@ const ROLES_CONFIG: Record<
       { role: "Fleet Supervisor", desc: "Manage vehicles, drivers & monitor trips", icon: "speedometer-outline" },
     ],
   },
+  ngo: {
+    title: "NGO",
+    icon: "people",
+    roles: [
+      { role: "Field Worker", desc: "Register beneficiaries, distribute products & report visits", icon: "walk-outline" },
+      { role: "Health Educator", desc: "Conduct awareness sessions, IEC & attendance", icon: "megaphone-outline" },
+      { role: "Survey Officer", desc: "Collect community assessments & offline surveys", icon: "clipboard-outline" },
+    ],
+  },
+  healthcare: {
+    title: "Healthcare Organization",
+    icon: "medkit",
+    roles: [
+      { role: "Healthcare Worker", desc: "Patient support, product issue & counselling", icon: "medkit-outline" },
+      { role: "Pharmacist / Storekeeper", desc: "Receive GRN, manage batches & issue stock", icon: "cube-outline" },
+      { role: "Health Educator", desc: "Patient & community menstrual health education", icon: "school-outline" },
+      { role: "Facility Inspector", desc: "Audit facility stock, storage & compliance", icon: "shield-checkmark-outline" },
+    ],
+  },
 };
 
 export function RoleSelectScreen({ navigation }: { navigation: any }) {

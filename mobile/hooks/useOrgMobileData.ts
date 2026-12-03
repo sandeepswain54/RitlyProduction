@@ -23,6 +23,20 @@ export interface OrgMobileDataState {
   deliveries: any[];
   fleetVehicles: any[];
   orgStaff: any[];
+  // NGO
+  ngoBeneficiaries: any[];
+  ngoDistributions: any[];
+  ngoShortageRequests: any[];
+  awarenessSessions: any[];
+  surveys: any[];
+  surveyResponses: any[];
+  // Healthcare
+  facilities: any[];
+  hcInventory: any[];
+  hcReceipts: any[];
+  hcIssues: any[];
+  hcAdjustments: any[];
+  hcInspections: any[];
 }
 
 const EMPTY: OrgMobileDataState = {
@@ -42,6 +56,18 @@ const EMPTY: OrgMobileDataState = {
   deliveries: [],
   fleetVehicles: [],
   orgStaff: [],
+  ngoBeneficiaries: [],
+  ngoDistributions: [],
+  ngoShortageRequests: [],
+  awarenessSessions: [],
+  surveys: [],
+  surveyResponses: [],
+  facilities: [],
+  hcInventory: [],
+  hcReceipts: [],
+  hcIssues: [],
+  hcAdjustments: [],
+  hcInspections: [],
 };
 
 export function useOrgMobileData() {
@@ -123,6 +149,38 @@ export function useOrgMobileData() {
         next.deliveries = del.data ?? [];
         next.fleetVehicles = fl.data ?? [];
         next.orgStaff = st.data ?? [];
+      } else if (orgEmployee.org_type === "ngo") {
+        const [ben, dist, short, sess, surv, resp] = await Promise.all([
+          supabase.from("ngo_beneficiaries").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("ngo_distribution_records").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("ngo_shortage_requests").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("awareness_sessions").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("surveys").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("survey_responses").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+        ]);
+        next.ngoBeneficiaries = ben.data ?? [];
+        next.ngoDistributions = dist.data ?? [];
+        next.ngoShortageRequests = short.data ?? [];
+        next.awarenessSessions = sess.data ?? [];
+        next.surveys = surv.data ?? [];
+        next.surveyResponses = resp.data ?? [];
+      } else if (orgEmployee.org_type === "healthcare") {
+        const [fac, inv, rec, iss, adj, insp, sess] = await Promise.all([
+          supabase.from("facilities").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("healthcare_inventory").select("*").eq("org_id", orgEmployee.org_id).order("updated_at", { ascending: false }),
+          supabase.from("healthcare_stock_receipts").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("healthcare_stock_issues").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("healthcare_stock_adjustments").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("healthcare_inspections").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+          supabase.from("awareness_sessions").select("*").eq("org_id", orgEmployee.org_id).order("created_at", { ascending: false }),
+        ]);
+        next.facilities = fac.data ?? [];
+        next.hcInventory = inv.data ?? [];
+        next.hcReceipts = rec.data ?? [];
+        next.hcIssues = iss.data ?? [];
+        next.hcAdjustments = adj.data ?? [];
+        next.hcInspections = insp.data ?? [];
+        next.awarenessSessions = sess.data ?? [];
       }
 
       setData(next);

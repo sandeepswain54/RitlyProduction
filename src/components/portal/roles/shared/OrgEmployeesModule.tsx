@@ -1,13 +1,23 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { KeyRound, Plus, Search, Users, X } from "lucide-react";
-import type { OrgOperationsState } from "@/hooks/useOrgOperations";
+import { Edit2, KeyRound, Plus, Search, Users, X } from "lucide-react";
+import type { OrgEmployeeRecord, OrgOperationsState } from "@/hooks/useOrgOperations";
 
-const ROLES_BY_ORG: Record<"institution" | "warehouse" | "logistics", string[]> = {
+const ROLES_BY_ORG: Record<
+  "institution" | "warehouse" | "logistics" | "ngo" | "healthcare",
+  string[]
+> = {
   institution: ["Institution Coordinator", "Hostel Warden", "Distribution Staff"],
   warehouse: ["Receiving Operator", "Inventory Operator", "Picker / Packer", "Dispatch Operator"],
   logistics: ["Driver", "Delivery Agent", "Fleet Supervisor"],
+  ngo: ["Field Worker", "Health Educator", "Survey Officer"],
+  healthcare: [
+    "Healthcare Worker",
+    "Pharmacist / Storekeeper",
+    "Health Educator",
+    "Facility Inspector",
+  ],
 };
 
 export function OrgEmployeesModule({
@@ -15,7 +25,7 @@ export function OrgEmployeesModule({
   ops,
   runOp,
 }: {
-  orgType: "institution" | "warehouse" | "logistics";
+  orgType: "institution" | "warehouse" | "logistics" | "ngo" | "healthcare";
   ops: OrgOperationsState;
   runOp: (action: string, payload: Record<string, unknown>) => Promise<unknown>;
 }) {
@@ -35,7 +45,11 @@ export function OrgEmployeesModule({
   const [role, setRole] = useState(roles[0]);
   const [dept, setDept] = useState("");
   const [location, setLocation] = useState("");
+  const [district, setDistrict] = useState("");
+  const [block, setBlock] = useState("");
+  const [village, setVillage] = useState("");
   const [manager, setManager] = useState("Organization Admin");
+  const [editing, setEditing] = useState<OrgEmployeeRecord | null>(null);
 
   const filtered = useMemo(() => {
     return ops.employees.filter((e) => {
@@ -67,6 +81,10 @@ export function OrgEmployeesModule({
         role,
         department_unit: dept,
         assigned_location: location,
+        district,
+        block,
+        village,
+        operational_area: [village, block, district].filter(Boolean).join(", "),
         reporting_manager: manager,
       });
       setShowAdd(false);
@@ -178,6 +196,13 @@ export function OrgEmployeesModule({
                     <div className="inline-flex gap-2">
                       <button
                         type="button"
+                        onClick={() => setEditing(emp)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5DAF0] px-2.5 py-1 text-[11px] font-semibold text-[#5A155D]"
+                      >
+                        <Edit2 className="h-3 w-3" /> Edit
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => runOp("send_password_reset", { email: emp.email })}
                         className="inline-flex items-center gap-1 rounded-lg border border-[#E5DAF0] px-2.5 py-1 text-[11px] font-semibold text-[#5A155D]"
                       >
@@ -228,12 +253,69 @@ export function OrgEmployeesModule({
                 {roles.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
               <input placeholder="Department / Unit" value={dept} onChange={(e) => setDept(e.target.value)} className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
-              <input placeholder="Assigned Location / Hostel / Zone" value={location} onChange={(e) => setLocation(e.target.value)} className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
+              <input placeholder={orgType === "healthcare" ? "Assigned Facility (PHC / CHC / Hospital)" : "Assigned Location / Operational Area"} value={location} onChange={(e) => setLocation(e.target.value)} className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
+              {(orgType === "ngo" || orgType === "healthcare") && (
+                <>
+                  <input placeholder="District" value={district} onChange={(e) => setDistrict(e.target.value)} className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
+                  <input placeholder="Block / Ward" value={block} onChange={(e) => setBlock(e.target.value)} className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
+                  {orgType === "ngo" && (
+                    <input placeholder="Village / Community" value={village} onChange={(e) => setVillage(e.target.value)} className="sm:col-span-2 rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
+                  )}
+                </>
+              )}
               <input placeholder="Reporting Manager" value={manager} onChange={(e) => setManager(e.target.value)} className="sm:col-span-2 rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
               <div className="sm:col-span-2 mt-2 flex justify-end gap-2">
                 <button type="button" onClick={() => setShowAdd(false)} className="rounded-xl border border-[#E5DAF0] px-4 py-2 text-[13px] font-semibold">Cancel</button>
                 <button type="submit" disabled={busy} className="rounded-xl bg-[#7E22CE] px-5 py-2 text-[13px] font-semibold text-white disabled:opacity-60">
                   {busy ? "Creating..." : "Create Employee"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-[#1E1633]">Edit Employee</h3>
+              <button type="button" onClick={() => setEditing(null)}>
+                <X className="h-5 w-5 text-[#6E6182]" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setBusy(true);
+                try {
+                  await runOp("update_employee", {
+                    id: editing.id,
+                    full_name: editing.full_name,
+                    phone: editing.phone,
+                    role: editing.role,
+                    assigned_location: editing.assigned_location,
+                    district: editing.district || "",
+                    block: editing.block || "",
+                    village: editing.village || "",
+                  });
+                  setEditing(null);
+                  setSuccess(`Updated ${editing.full_name}.`);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="grid gap-3"
+            >
+              <input required value={editing.full_name} onChange={(e) => setEditing({ ...editing, full_name: e.target.value })} placeholder="Full Name" className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
+              <input value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} placeholder="Phone" className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
+              <select value={editing.role} onChange={(e) => setEditing({ ...editing, role: e.target.value })} className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]">
+                {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+              <input value={editing.assigned_location} onChange={(e) => setEditing({ ...editing, assigned_location: e.target.value })} placeholder="Assigned Location / Facility" className="rounded-xl border border-[#E5DAF0] px-3 py-2 text-[13px]" />
+              <div className="mt-2 flex justify-end gap-2">
+                <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-[#E5DAF0] px-4 py-2 text-[13px] font-semibold">Cancel</button>
+                <button type="submit" disabled={busy} className="rounded-xl bg-[#7E22CE] px-5 py-2 text-[13px] font-semibold text-white">
+                  {busy ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>
