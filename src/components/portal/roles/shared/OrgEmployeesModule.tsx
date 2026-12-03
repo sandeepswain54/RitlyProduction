@@ -3,6 +3,11 @@
 import React, { useMemo, useState } from "react";
 import { Edit2, KeyRound, Plus, Search, Users, X } from "lucide-react";
 import type { OrgEmployeeRecord, OrgOperationsState } from "@/hooks/useOrgOperations";
+import {
+  computeTier,
+  EmployeePerformanceSection,
+  type EmployeePerformanceSummary,
+} from "@/components/portal/roles/shared/EmployeePerformanceSection";
 
 const ROLES_BY_ORG: Record<
   "institution" | "warehouse" | "logistics" | "ngo" | "healthcare",
@@ -50,6 +55,100 @@ export function OrgEmployeesModule({
   const [village, setVillage] = useState("");
   const [manager, setManager] = useState("Organization Admin");
   const [editing, setEditing] = useState<OrgEmployeeRecord | null>(null);
+
+  const perfSummaries = useMemo<EmployeePerformanceSummary[]>(() => {
+    return ops.employees.map((emp) => {
+      const empTasks = ops.tasks.filter((t) => t.assigned_to_employee_id === emp.id);
+      const tasksCompleted = empTasks.filter((t) => t.status === "Completed").length;
+      const aiVerifiedCount = empTasks.filter((t) => t.ai_verified === true).length;
+
+      const recentWork: EmployeePerformanceSummary["recentWork"] = empTasks
+        .filter((t) => t.status === "Completed")
+        .slice(0, 5)
+        .map((t) => ({
+          title: t.title,
+          meta: `${t.task_code} • ${t.location || t.task_type}`,
+          status: t.ai_verified ? "AI Verified" : "Completed",
+          date: new Date(t.proof_submitted_at || t.created_at).toLocaleDateString("en-IN"),
+        }));
+
+      let totalOutputs = tasksCompleted;
+      const metrics: EmployeePerformanceSummary["metrics"] = [
+        { label: "Tasks Done", value: `${tasksCompleted}/${empTasks.length}` },
+        { label: "AI Proofs", value: aiVerifiedCount },
+      ];
+
+      if (orgType === "ngo") {
+        const dists = (ops.ngoDistributions ?? []).filter((d) => d.employee_id === emp.id);
+        const sess = (ops.awarenessSessions ?? []).filter((s) => s.employee_id === emp.id);
+        const surv = (ops.surveyResponses ?? []).filter((r) => r.employee_id === emp.id);
+        const units = dists.reduce((acc, d) => acc + Number(d.quantity || 0), 0);
+        totalOutputs += dists.length + sess.length + surv.length;
+        metrics.push(
+          { label: "Distributions", value: `${dists.length} (${units})` },
+          { label: "Sessions / Surveys", value: `${sess.length} / ${surv.length}` }
+        );
+      } else if (orgType === "healthcare") {
+        const iss = (ops.hcIssues ?? []).filter((i) => i.employee_name === emp.full_name);
+        const rec = (ops.hcReceipts ?? []).filter((r) => r.employee_id === emp.id);
+        const insp = (ops.hcInspections ?? []).filter((i) => i.employee_id === emp.id);
+        const sess = (ops.awarenessSessions ?? []).filter((s) => s.employee_id === emp.id);
+        totalOutputs += iss.length + rec.length + insp.length + sess.length;
+        metrics.push(
+          { label: "Issues / GRNs", value: `${iss.length} / ${rec.length}` },
+          { label: "Inspections / Sess", value: `${insp.length} / ${sess.length}` }
+        );
+      } else if (orgType === "institution") {
+        const dists = (ops.distributions ?? []).filter((d) => d.employee_id === emp.id);
+        const aw = (ops.awareness ?? []).filter((a) => a.employee_id === emp.id);
+        totalOutputs += dists.length + aw.length;
+        metrics.push(
+          { label: "Distributions", value: dists.length },
+          { label: "Awareness", value: aw.length }
+        );
+      } else if (orgType === "warehouse") {
+        const rec = (ops.receipts ?? []).filter((r) => r.employee_id === emp.id);
+        const pck = (ops.pickingTasks ?? []).filter((p) => p.assigned_to_employee_id === emp.id);
+        totalOutputs += rec.length + pck.length;
+        metrics.push(
+          { label: "GRNs Received", value: rec.length },
+          { label: "Picking Tasks", value: pck.length }
+        );
+      } else if (orgType === "logistics") {
+        const tr = (ops.trips ?? []).filter((t) => t.driver_employee_id === emp.id);
+        const del = (ops.deliveries ?? []).filter((d) => d.employee_id === emp.id);
+        totalOutputs += tr.length + del.length;
+        metrics.push(
+          { label: "Trips", value: tr.length },
+          { label: "Deliveries", value: del.length }
+        );
+      }
+
+      const { completionRate, score, tier } = computeTier(
+        empTasks.length,
+        tasksCompleted,
+        totalOutputs
+      );
+
+      return {
+        id: emp.id,
+        employee_id: emp.employee_id,
+        full_name: emp.full_name,
+        role: emp.role,
+        location: emp.assigned_location || emp.department_unit || "",
+        is_active: emp.is_active,
+        tasksAssigned: empTasks.length,
+        tasksCompleted,
+        completionRate,
+        aiVerifiedCount,
+        totalOutputs,
+        score,
+        tier,
+        metrics,
+        recentWork,
+      };
+    });
+  }, [ops, orgType]);
 
   const filtered = useMemo(() => {
     return ops.employees.filter((e) => {
@@ -230,6 +329,8 @@ export function OrgEmployeesModule({
           </table>
         </div>
       </div>
+
+      <EmployeePerformanceSection summaries={perfSummaries} />
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

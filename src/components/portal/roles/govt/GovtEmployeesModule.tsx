@@ -3,6 +3,11 @@
 import React, { useMemo, useState } from "react";
 import { KeyRound, Plus, Search, ShieldCheck, UserCheck, Users, X } from "lucide-react";
 import type { GovtOperationsState } from "@/hooks/useGovtOperations";
+import {
+  computeTier,
+  EmployeePerformanceSection,
+  type EmployeePerformanceSummary,
+} from "@/components/portal/roles/shared/EmployeePerformanceSection";
 
 interface GovtEmployeesModuleProps {
   ops: GovtOperationsState;
@@ -29,6 +34,61 @@ export function GovtEmployeesModule({ ops, runOp }: GovtEmployeesModuleProps) {
   const [district, setDistrict] = useState("Khordha");
   const [block, setBlock] = useState("Bhubaneswar");
   const [reportingOfficer, setReportingOfficer] = useState("");
+
+  const perfSummaries = useMemo<EmployeePerformanceSummary[]>(() => {
+    return ops.employees.map((emp) => {
+      const empTasks = ops.tasks.filter((t) => t.assigned_to_employee_id === emp.id);
+      const tasksCompleted = empTasks.filter((t) =>
+        ["Submitted", "Approved", "Under Review"].includes(t.status)
+      ).length;
+      const visits = ops.fieldReports.filter((r) => r.employee_id === emp.id);
+      const inspections = ops.inspectionReports.filter((r) => r.employee_id === emp.id);
+      const totalOutputs = tasksCompleted + visits.length + inspections.length;
+      const { completionRate, score, tier } = computeTier(
+        empTasks.length,
+        tasksCompleted,
+        totalOutputs
+      );
+
+      const recentWork: EmployeePerformanceSummary["recentWork"] = [
+        ...visits.slice(0, 3).map((v) => ({
+          title: `Field Visit: ${v.institution_name}`,
+          meta: `${v.report_code} • Distributed: ${v.distributed_qty}`,
+          status: v.review_status,
+          date: new Date(v.visit_at || v.created_at).toLocaleDateString("en-IN"),
+        })),
+        ...inspections.slice(0, 3).map((i) => ({
+          title: `Inspection: ${i.institution_name}`,
+          meta: `${i.inspection_code} • ${i.outcome}`,
+          status: i.review_status,
+          date: new Date(i.created_at).toLocaleDateString("en-IN"),
+        })),
+      ];
+
+      return {
+        id: emp.id,
+        employee_id: emp.employee_id,
+        full_name: emp.full_name,
+        role: emp.role,
+        location: `${emp.district}${emp.block ? ` • ${emp.block}` : ""}`,
+        is_active: emp.is_active,
+        tasksAssigned: empTasks.length,
+        tasksCompleted,
+        completionRate,
+        aiVerifiedCount: 0,
+        totalOutputs,
+        score,
+        tier,
+        metrics: [
+          { label: "Tasks Done", value: `${tasksCompleted}/${empTasks.length}` },
+          { label: "Field Visits", value: visits.length },
+          { label: "Inspections", value: inspections.length },
+          { label: "District", value: emp.district },
+        ],
+        recentWork,
+      };
+    });
+  }, [ops]);
 
   const filtered = useMemo(() => {
     return ops.employees.filter((e) => {
@@ -253,6 +313,8 @@ export function GovtEmployeesModule({ ops, runOp }: GovtEmployeesModuleProps) {
           </table>
         </div>
       </div>
+
+      <EmployeePerformanceSection summaries={perfSummaries} />
 
       {/* ADD EMPLOYEE MODAL */}
       {showAddModal && (

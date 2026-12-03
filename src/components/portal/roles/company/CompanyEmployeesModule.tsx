@@ -4,6 +4,11 @@ import React, { useMemo, useState } from "react";
 import { KeyRound, Plus, Search, ShieldCheck, UserCheck, Users, X } from "lucide-react";
 import type { CompanyOperationsState } from "@/hooks/useCompanyOperations";
 import type { CompanyPortalData } from "@/hooks/useCompanyPortalData";
+import {
+  computeTier,
+  EmployeePerformanceSection,
+  type EmployeePerformanceSummary,
+} from "@/components/portal/roles/shared/EmployeePerformanceSection";
 
 export function CompanyEmployeesModule({
   data,
@@ -32,6 +37,67 @@ export function CompanyEmployeesModule({
   );
   const [unit, setUnit] = useState(data.units[0]?.unit_name || "Main Plant");
   const [manager, setManager] = useState("Company Admin");
+
+  const perfSummaries = useMemo<EmployeePerformanceSummary[]>(() => {
+    return ops.employees.map((emp) => {
+      const pTasks = ops.productionTasks.filter((t) => t.assigned_to_employee_id === emp.id);
+      const pDone = pTasks.filter((t) => ["Submitted", "Completed"].includes(t.status)).length;
+      const pRecords = ops.productionRecords.filter((r) => r.employee_id === emp.id);
+      const dTasks = ops.dispatchAssignments.filter((d) => d.assigned_to_employee_id === emp.id);
+      const dDone = dTasks.filter((d) => d.status === "Dispatched").length;
+
+      const totalAssigned = pTasks.length + dTasks.length;
+      const totalDone = pDone + dDone;
+      const unitsProduced = pRecords.reduce((s, r) => s + Number(r.actual_qty || 0), 0);
+      const totalOutputs = totalDone + pRecords.length;
+      const { completionRate, score, tier } = computeTier(
+        totalAssigned,
+        totalDone,
+        totalOutputs
+      );
+
+      const recentWork: EmployeePerformanceSummary["recentWork"] = [
+        ...pRecords.slice(0, 3).map((r) => ({
+          title: `Produced ${r.actual_qty} — ${r.product_name}`,
+          meta: `Batch ${r.batch_no} • ${r.manufacturing_unit}`,
+          status: "Logged",
+          date: new Date(r.created_at).toLocaleDateString("en-IN"),
+        })),
+        ...dTasks
+          .filter((d) => d.status === "Dispatched")
+          .slice(0, 3)
+          .map((d) => ({
+            title: `Dispatched: ${d.product_name}`,
+            meta: `${d.assignment_code} • ${d.buyer_name}`,
+            status: d.status,
+            date: new Date(d.created_at).toLocaleDateString("en-IN"),
+          })),
+      ];
+
+      return {
+        id: emp.id,
+        employee_id: emp.employee_id,
+        full_name: emp.full_name,
+        role: emp.role,
+        location: emp.manufacturing_unit,
+        is_active: emp.is_active,
+        tasksAssigned: totalAssigned,
+        tasksCompleted: totalDone,
+        completionRate,
+        aiVerifiedCount: 0,
+        totalOutputs,
+        score,
+        tier,
+        metrics: [
+          { label: "Tasks Done", value: `${totalDone}/${totalAssigned}` },
+          { label: "Batches Logged", value: pRecords.length },
+          { label: "Units Produced", value: unitsProduced },
+          { label: "Dispatches", value: `${dDone}/${dTasks.length}` },
+        ],
+        recentWork,
+      };
+    });
+  }, [ops]);
 
   const filtered = useMemo(() => {
     return ops.employees.filter((e) => {
@@ -225,6 +291,8 @@ export function CompanyEmployeesModule({
           </table>
         </div>
       </div>
+
+      <EmployeePerformanceSection summaries={perfSummaries} />
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
