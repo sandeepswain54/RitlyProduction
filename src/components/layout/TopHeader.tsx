@@ -26,7 +26,7 @@ export function TopHeader({
   };
 
   return (
-    <header className="flex h-[68px] shrink-0 items-center justify-between gap-4 border-b border-[#EFE8F6] bg-white/85 px-4 backdrop-blur-sm sm:px-6 lg:px-7">
+    <header className="relative z-40 flex h-[68px] shrink-0 items-center justify-between gap-4 border-b border-[#EFE8F6] bg-white/85 px-4 backdrop-blur-sm sm:px-6 lg:px-7">
       {/* Left: Mobile Menu + Super Admin Title */}
       <div className="flex items-center gap-3">
         <button

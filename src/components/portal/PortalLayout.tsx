@@ -132,7 +132,7 @@ export function PortalLayout({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[68px] shrink-0 items-center justify-between gap-4 border-b border-[#EFE7F5] bg-white/90 px-4 backdrop-blur-sm sm:px-7">
+        <header className="relative z-40 flex h-[68px] shrink-0 items-center justify-between gap-4 border-b border-[#EFE7F5] bg-white/90 px-4 backdrop-blur-sm sm:px-7">
           <div className="flex items-center gap-3">
             <button
               type="button"

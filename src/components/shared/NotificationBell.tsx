@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Bell, CheckCheck, Sparkles, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowRight, Bell, CheckCheck, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export interface AppNotification {
@@ -22,6 +23,52 @@ interface NotificationBellProps {
   onNavigate: (tab: string) => void;
 }
 
+let sharedAudioCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const Ctx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctx) return null;
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new Ctx();
+  }
+  if (sharedAudioCtx.state === "suspended") {
+    void sharedAudioCtx.resume().catch(() => undefined);
+  }
+  return sharedAudioCtx;
+}
+
+function playNotificationChime() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    const playTone = (freq: number, startOffset: number, duration: number, peakGain: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.0001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(peakGain, now + startOffset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration + 0.02);
+    };
+
+    // Crisp two-tone notification chime (A5 -> D6)
+    playTone(880, 0, 0.16, 0.18);
+    playTone(1174.66, 0.11, 0.24, 0.2);
+  } catch {
+    // Ignore autoplay blocks before first user gesture
+  }
+}
+
 export function NotificationBell({
   orgId,
   role,
@@ -30,7 +77,34 @@ export function NotificationBell({
   const [items, setItems] = useState<AppNotification[]>([]);
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<AppNotification | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; right: number }>({
+    top: 64,
+    right: 20,
+  });
+
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
+
+  // Unlock Web Audio on first user interaction anywhere in the dashboard
+  useEffect(() => {
+    const unlock = () => {
+      getAudioContext();
+    };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
+
+  const updatePosition = useCallback(() => {
+    if (!buttonRef.current || typeof window === "undefined") return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    setDropdownPos({
+      top: Math.round(rect.bottom + 10),
+      right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+    });
+  }, []);
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -70,6 +144,9 @@ export function NotificationBell({
             if (matchesAdmin || matchesOrg) {
               setItems((prev) => [incoming, ...prev.slice(0, 29)]);
               setToast(incoming);
+              if (soundEnabledRef.current) {
+                playNotificationChime();
+              }
               setTimeout(() => {
                 setToast((curr) => (curr?.id === incoming.id ? null : curr));
               }, 7000);
@@ -93,19 +170,31 @@ export function NotificationBell({
     };
   }, [orgId, role, loadNotifications]);
 
-  // Close dropdown on outside click
+  // Keep dropdown anchored & close on outside click
   useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
     const handler = (e: MouseEvent) => {
+      const target = e.target as Node;
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
+        !dropdownRef.current.contains(target) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(target)
       ) {
         setOpen(false);
       }
     };
     document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("mousedown", handler);
+    };
+  }, [open, updatePosition]);
 
   const unreadCount = items.filter((n) => !n.is_read).length;
 
@@ -134,25 +223,19 @@ export function NotificationBell({
     });
   };
 
-  return (
-    <>
-      <div className="relative" ref={dropdownRef}>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#3D2E54] transition-colors hover:bg-[#F4ECF9]"
-          aria-label="Notifications"
-        >
-          <Bell className="h-[19px] w-[19px]" strokeWidth={1.9} />
-          {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold text-white ring-2 ring-white">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
-        </button>
-
-        {open && (
-          <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-[#EAE0F2] bg-white shadow-xl sm:w-96">
+  const portalDropdown =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={dropdownRef}
+            style={{
+              position: "fixed",
+              top: dropdownPos.top,
+              right: dropdownPos.right,
+              zIndex: 9999,
+            }}
+            className="w-[min(24rem,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[#DFCFEA] bg-white shadow-[0_20px_50px_rgba(30,22,51,0.22)]"
+          >
             <div className="flex items-center justify-between border-b border-[#EFE7F5] bg-[#FAF8FC] px-4 py-3">
               <div className="flex items-center gap-2">
                 <span className="text-[13.5px] font-bold text-[#1E1633]">
@@ -164,15 +247,33 @@ export function NotificationBell({
                   </span>
                 )}
               </div>
-              {unreadCount > 0 && (
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={handleMarkAllRead}
-                  className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#7E22CE] hover:underline"
+                  onClick={() => {
+                    const next = !soundEnabled;
+                    setSoundEnabled(next);
+                    if (next) playNotificationChime();
+                  }}
+                  title={soundEnabled ? "Mute notification sound" : "Enable notification sound"}
+                  className="rounded-lg p-1 text-[#6E6182] transition-colors hover:bg-[#EFE4F7] hover:text-[#7E22CE]"
                 >
-                  <CheckCheck className="h-3.5 w-3.5" /> Mark all read
+                  {soundEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )}
                 </button>
-              )}
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#7E22CE] hover:underline"
+                  >
+                    <CheckCheck className="h-3.5 w-3.5" /> Mark all read
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="max-h-80 divide-y divide-[#F4EEF9] overflow-y-auto">
@@ -187,7 +288,7 @@ export function NotificationBell({
                     type="button"
                     onClick={() => void handleClickNotification(n)}
                     className={`flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#FAF5FF] ${
-                      !n.is_read ? "bg-[#FCF9FF]" : ""
+                      !n.is_read ? "bg-[#FCF9FF]" : "bg-white"
                     }`}
                   >
                     <div className="min-w-0 flex-1">
@@ -215,46 +316,77 @@ export function NotificationBell({
                 ))
               )}
             </div>
-          </div>
-        )}
-      </div>
+          </div>,
+          document.body
+        )
+      : null;
 
-      {/* Live Bottom-Right Toast Popup */}
-      {toast && (
-        <div className="fixed right-5 bottom-5 z-50 w-80 overflow-hidden rounded-2xl border border-[#D8B4FE] bg-white p-4 shadow-2xl transition-all duration-300 sm:w-96">
-          <div className="flex items-start justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => void handleClickNotification(toast)}
-              className="flex flex-1 items-start gap-2.5 text-left"
-            >
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5A155D] to-[#9333EA] text-white">
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-[13px] font-extrabold text-[#1E1633]">
-                  {toast.title}
-                </p>
-                <p className="mt-0.5 text-[12px] text-[#5E5272]">
-                  {toast.message}
-                </p>
-                <span className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#7E22CE]">
-                  Click to open module <ArrowRight className="h-3 w-3" />
+  const portalToast =
+    toast && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            style={{ zIndex: 9999 }}
+            className="fixed right-5 bottom-5 w-80 overflow-hidden rounded-2xl border-2 border-[#C084FC] bg-white p-4 shadow-[0_20px_50px_rgba(90,21,93,0.28)] transition-all duration-300 sm:w-96"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => void handleClickNotification(toast)}
+                className="flex flex-1 items-start gap-2.5 text-left"
+              >
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5A155D] to-[#9333EA] text-white">
+                  <Sparkles className="h-4 w-4" />
                 </span>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="rounded-lg p-1 text-[#7C718D] hover:bg-[#F4EEF9]"
-              aria-label="Dismiss"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
+                <div>
+                  <p className="text-[13px] font-extrabold text-[#1E1633]">
+                    {toast.title}
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-[#5E5272]">
+                    {toast.message}
+                  </p>
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#7E22CE]">
+                    Click to open module <ArrowRight className="h-3 w-3" />
+                  </span>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                className="rounded-lg p-1 text-[#7C718D] hover:bg-[#F4EEF9]"
+                aria-label="Dismiss"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
+  return (
+    <>
+      <div className="relative">
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => {
+            getAudioContext();
+            updatePosition();
+            setOpen((v) => !v);
+          }}
+          className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#3D2E54] transition-colors hover:bg-[#F4ECF9]"
+          aria-label="Notifications"
+        >
+          <Bell className="h-[19px] w-[19px]" strokeWidth={1.9} />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold text-white ring-2 ring-white">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
+        </button>
+      </div>
+      {portalDropdown}
+      {portalToast}
     </>
   );
 }
-
