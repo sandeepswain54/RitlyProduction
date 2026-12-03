@@ -20,6 +20,8 @@
       "package": "com.ritlyproduction.govt",
       "permissions": [
         "CAMERA",
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS",
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE"
       ]
@@ -33,7 +35,12 @@
         }
       ],
       "expo-asset",
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow RitlyProduction to access your microphone to speak with Riya AI."
+        }
+      ]
     ]
   }
 }

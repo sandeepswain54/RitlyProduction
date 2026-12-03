@@ -62,10 +62,26 @@ function uint8ArrayToBase64(bytes: Uint8Array): string {
   return out;
 }
 
-async function uriToBase64(uri: string): Promise<string> {
-  const res = await fetch(uri);
-  const buffer = await res.arrayBuffer();
-  return uint8ArrayToBase64(new Uint8Array(buffer));
+function uriToBase64(uri: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.onload = () => {
+      try {
+        const buffer = xhr.response as ArrayBuffer;
+        if (!buffer || buffer.byteLength === 0) {
+          reject(new Error("Recorded audio file is empty."));
+          return;
+        }
+        resolve(uint8ArrayToBase64(new Uint8Array(buffer)));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    xhr.onerror = () => reject(new Error("Could not read local audio file."));
+    xhr.responseType = "arraybuffer";
+    xhr.open("GET", uri, true);
+    xhr.send(null);
+  });
 }
 
 export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
@@ -222,24 +238,26 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
           allowsRecording: false,
           playsInSilentMode: true,
         });
-        const uri = audioRecorder.uri;
-        if (uri) {
-          const base64 = await uriToBase64(uri);
-          if (!base64 || base64.length < 50) {
-            Alert.alert("Audio Empty", "Please hold or speak clearly into the mic and tap again.");
-            return;
-          }
-          const mimeType = uri.endsWith(".3gp")
-            ? "audio/3gpp"
-            : uri.endsWith(".wav")
-            ? "audio/wav"
-            : uri.endsWith(".aac")
-            ? "audio/aac"
-            : "audio/mp4";
-          await sendToAI({ audioBase64: base64, mimeType });
+        const uri = audioRecorder.uri || audioRecorder.getStatus()?.url;
+        if (!uri) {
+          Alert.alert("Audio Error", "No recording URI was produced. Please try again.");
+          return;
         }
-      } catch {
-        Alert.alert("Audio Error", "Could not process voice recording.");
+        const base64 = await uriToBase64(uri);
+        if (!base64 || base64.length < 50) {
+          Alert.alert("Audio Empty", "Please hold or speak clearly into the mic and tap again.");
+          return;
+        }
+        const mimeType = uri.endsWith(".3gp")
+          ? "audio/3gpp"
+          : uri.endsWith(".wav")
+          ? "audio/wav"
+          : uri.endsWith(".aac")
+          ? "audio/aac"
+          : "audio/mp4";
+        await sendToAI({ audioBase64: base64, mimeType });
+      } catch (err: any) {
+        Alert.alert("Audio Error", err?.message || "Could not process voice recording.");
       }
       return;
     }
@@ -261,8 +279,8 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
       await audioRecorder.prepareToRecordAsync();
       audioRecorder.record();
       setIsListening(true);
-    } catch {
-      Alert.alert("Mic Error", "Could not start microphone recording.");
+    } catch (err: any) {
+      Alert.alert("Mic Error", err?.message || "Could not start microphone recording.");
     }
   };
 
