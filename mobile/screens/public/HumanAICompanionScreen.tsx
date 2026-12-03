@@ -19,6 +19,7 @@ import {
   setAudioModeAsync,
   useAudioRecorder,
 } from "expo-audio";
+import { File } from "expo-file-system";
 import * as Speech from "expo-speech";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -46,42 +47,11 @@ const LOCALES: Record<GameLang, string> = {
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://ritlyproduction.vercel.app";
 
-function uint8ArrayToBase64(bytes: Uint8Array): string {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  let out = "";
-  const len = bytes.length;
-  for (let i = 0; i < len; i += 3) {
-    const b1 = bytes[i];
-    const b2 = i + 1 < len ? bytes[i + 1] : 0;
-    const b3 = i + 2 < len ? bytes[i + 2] : 0;
-    out += chars[b1 >> 2];
-    out += chars[((b1 & 3) << 4) | (b2 >> 4)];
-    out += i + 1 < len ? chars[((b2 & 15) << 2) | (b3 >> 6)] : "=";
-    out += i + 2 < len ? chars[b3 & 63] : "=";
-  }
-  return out;
-}
-
-function uriToBase64(uri: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.onload = () => {
-      try {
-        const buffer = xhr.response as ArrayBuffer;
-        if (!buffer || buffer.byteLength === 0) {
-          reject(new Error("Recorded audio file is empty."));
-          return;
-        }
-        resolve(uint8ArrayToBase64(new Uint8Array(buffer)));
-      } catch (e) {
-        reject(e);
-      }
-    };
-    xhr.onerror = () => reject(new Error("Could not read local audio file."));
-    xhr.responseType = "arraybuffer";
-    xhr.open("GET", uri, true);
-    xhr.send(null);
-  });
+async function uriToBase64(uri: string): Promise<string> {
+  const normalized =
+    uri.startsWith("file://") || uri.startsWith("content://") ? uri : `file://${uri}`;
+  const file = new File(normalized);
+  return await file.base64();
 }
 
 export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
@@ -234,6 +204,8 @@ export function HumanAICompanionScreen({ navigation }: { navigation: any }) {
       setIsListening(false);
       try {
         await audioRecorder.stop();
+        // Allow Android MediaRecorder to flush final frames to disk
+        await new Promise((r) => setTimeout(r, 180));
         await setAudioModeAsync({
           allowsRecording: false,
           playsInSilentMode: true,
