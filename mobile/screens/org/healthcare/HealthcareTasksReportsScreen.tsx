@@ -88,11 +88,22 @@ export function HealthcareReportsScreen({ data }: { data: OrgMobileDataState }) 
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.heading}>{role} — Reports</Text>
-        <View style={styles.statsRow}>
-          <StatTile label="Available Stock" value={totalAvail} icon="cube-outline" tint={COLORS.primary} />
-          <StatTile label="Issued Units" value={totalIssued} icon="medkit-outline" tint={COLORS.success} />
-          <StatTile label="GRNs" value={data.hcReceipts.length} icon="document-text-outline" tint={COLORS.info} />
-        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.statsRow}
+          style={{ marginBottom: 14 }}
+        >
+          <View style={styles.statWrap}>
+            <StatTile label="Available Stock" value={totalAvail} icon="cube-outline" tint={COLORS.primary} />
+          </View>
+          <View style={styles.statWrap}>
+            <StatTile label="Issued Units" value={totalIssued} icon="medkit-outline" tint={COLORS.success} />
+          </View>
+          <View style={styles.statWrap}>
+            <StatTile label="GRNs" value={data.hcReceipts.length} icon="document-text-outline" tint={COLORS.info} />
+          </View>
+        </ScrollView>
 
         {role === "Pharmacist / Storekeeper" &&
           data.hcReceipts.map((r) => (
@@ -154,7 +165,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   container: { padding: SPACING.md, paddingBottom: 30 },
   heading: { fontSize: 18, fontWeight: "800", color: COLORS.text, marginBottom: 12 },
-  statsRow: { flexDirection: "row", gap: 10, marginBottom: 14 },
+  statsRow: { flexDirection: "row", gap: 10, paddingRight: 8 },
+  statWrap: { width: 144 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { fontSize: 14, fontWeight: "700", color: COLORS.text, flex: 1, marginRight: 8 },
   sub: { fontSize: 12, color: COLORS.textMuted, marginTop: 4 },

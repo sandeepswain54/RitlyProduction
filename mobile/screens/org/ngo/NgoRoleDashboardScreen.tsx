@@ -232,52 +232,75 @@ export function NgoRoleDashboardScreen({
           onPress={() => navigation.navigate("Tasks")}
         />
 
-        <View style={styles.statsRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.statsRow}
+          style={{ marginVertical: SPACING.md }}
+        >
           {role === "Field Worker" ? (
             <>
-              <StatTile
-                label="Beneficiaries"
-                value={data.ngoBeneficiaries.length}
-                icon="people-outline"
-                tint={COLORS.primary}
-              />
-              <StatTile
-                label="Units Distributed"
-                value={totalDistQty}
-                icon="cube-outline"
-                tint={COLORS.success}
-              />
-              <StatTile
-                label="Shortages"
-                value={data.ngoShortageRequests.filter((r) => r.status === "Pending").length}
-                icon="warning-outline"
-                tint={COLORS.warning}
-              />
+              <View style={styles.statWrap}>
+                <StatTile
+                  label="Beneficiaries"
+                  value={data.ngoBeneficiaries.length}
+                  icon="people-outline"
+                  tint={COLORS.primary}
+                />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile
+                  label="Units Distributed"
+                  value={totalDistQty}
+                  icon="cube-outline"
+                  tint={COLORS.success}
+                />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile
+                  label="Shortages"
+                  value={data.ngoShortageRequests.filter((r) => r.status === "Pending").length}
+                  icon="warning-outline"
+                  tint={COLORS.warning}
+                />
+              </View>
             </>
           ) : role === "Health Educator" ? (
             <>
-              <StatTile
-                label="Sessions"
-                value={data.awarenessSessions.length}
-                icon="megaphone-outline"
-                tint={COLORS.primary}
-              />
-              <StatTile label="Attendees" value={totalAttendance} icon="people-outline" tint={COLORS.success} />
-              <StatTile label="Pending Tasks" value={myTasks.length} icon="list-outline" tint={COLORS.info} />
+              <View style={styles.statWrap}>
+                <StatTile
+                  label="Sessions"
+                  value={data.awarenessSessions.length}
+                  icon="megaphone-outline"
+                  tint={COLORS.primary}
+                />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Attendees" value={totalAttendance} icon="people-outline" tint={COLORS.success} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Pending Tasks" value={myTasks.length} icon="list-outline" tint={COLORS.info} />
+              </View>
             </>
           ) : (
             <>
-              <StatTile label="Active Surveys" value={data.surveys.length} icon="clipboard-outline" tint={COLORS.primary} />
-              <StatTile
-                label="Responses"
-                value={data.surveyResponses.length}
-                icon="chatbubbles-outline"
-                tint={COLORS.success}
-              />
-              <StatTile label="Offline Queue" value={offlineCount} icon="cloud-upload-outline" tint={COLORS.warning} />
+              <View style={styles.statWrap}>
+                <StatTile label="Active Surveys" value={data.surveys.length} icon="clipboard-outline" tint={COLORS.primary} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile
+                  label="Responses"
+                  value={data.surveyResponses.length}
+                  icon="chatbubbles-outline"
+                  tint={COLORS.success}
+                />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Offline Queue" value={offlineCount} icon="cloud-upload-outline" tint={COLORS.warning} />
+              </View>
             </>
           )}
-        </View>
+        </ScrollView>
 
         <Text style={styles.sectionTitle}>Quick Actions</Text>
         <View style={styles.quickGrid}>
@@ -375,7 +398,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   offlineBannerText: { fontSize: 12.5, fontWeight: "700", color: "#92400E", flex: 1 },
-  statsRow: { flexDirection: "row", gap: 10, marginVertical: SPACING.md },
+  statsRow: { flexDirection: "row", gap: 10, paddingRight: 8 },
+  statWrap: { width: 144 },
   sectionTitle: { fontSize: 16, fontWeight: "800", color: COLORS.text, marginBottom: 10 },
   sectionRow: {
     flexDirection: "row",

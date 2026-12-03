@@ -268,43 +268,72 @@ export function HealthcareRoleDashboardScreen({
           }
         />
 
-        <View style={styles.statsRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.statsRow}
+          style={{ marginVertical: SPACING.md }}
+        >
           {role === "Pharmacist / Storekeeper" ? (
             <>
-              <StatTile label="Total Stock" value={totalStock} icon="cube-outline" tint={COLORS.primary} />
-              <StatTile label="Low Stock" value={lowStockCount} icon="warning-outline" tint={COLORS.danger} />
-              <StatTile label="Expiring Soon" value={expiringSoonQty} icon="time-outline" tint={COLORS.warning} />
+              <View style={styles.statWrap}>
+                <StatTile label="Total Stock" value={totalStock} icon="cube-outline" tint={COLORS.primary} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Low Stock" value={lowStockCount} icon="warning-outline" tint={COLORS.danger} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Expiring Soon" value={expiringSoonQty} icon="time-outline" tint={COLORS.warning} />
+              </View>
             </>
           ) : role === "Healthcare Worker" ? (
             <>
-              <StatTile label="Issued" value={data.hcIssues.length} icon="medkit-outline" tint={COLORS.primary} />
-              <StatTile label="Available Stock" value={totalStock} icon="cube-outline" tint={COLORS.success} />
-              <StatTile label="Pending Tasks" value={myTasks.length} icon="list-outline" tint={COLORS.info} />
+              <View style={styles.statWrap}>
+                <StatTile label="Issued" value={data.hcIssues.length} icon="medkit-outline" tint={COLORS.primary} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Available Stock" value={totalStock} icon="cube-outline" tint={COLORS.success} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Pending Tasks" value={myTasks.length} icon="list-outline" tint={COLORS.info} />
+              </View>
             </>
           ) : role === "Health Educator" ? (
             <>
-              <StatTile label="Sessions" value={data.awarenessSessions.length} icon="megaphone-outline" tint={COLORS.primary} />
-              <StatTile
-                label="Attendees"
-                value={data.awarenessSessions.reduce((s, a) => s + (a.attendance_count || 0), 0)}
-                icon="people-outline"
-                tint={COLORS.success}
-              />
-              <StatTile label="Tasks" value={myTasks.length} icon="list-outline" tint={COLORS.info} />
+              <View style={styles.statWrap}>
+                <StatTile label="Sessions" value={data.awarenessSessions.length} icon="megaphone-outline" tint={COLORS.primary} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile
+                  label="Attendees"
+                  value={data.awarenessSessions.reduce((s, a) => s + (a.attendance_count || 0), 0)}
+                  icon="people-outline"
+                  tint={COLORS.success}
+                />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Tasks" value={myTasks.length} icon="list-outline" tint={COLORS.info} />
+              </View>
             </>
           ) : (
             <>
-              <StatTile label="Facilities" value={data.facilities.length} icon="business-outline" tint={COLORS.primary} />
-              <StatTile label="Inspections" value={data.hcInspections.length} icon="shield-checkmark-outline" tint={COLORS.success} />
-              <StatTile
-                label="Issues Found"
-                value={data.hcInspections.filter((i) => i.compliance_status !== "Compliant").length}
-                icon="alert-circle-outline"
-                tint={COLORS.warning}
-              />
+              <View style={styles.statWrap}>
+                <StatTile label="Facilities" value={data.facilities.length} icon="business-outline" tint={COLORS.primary} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile label="Inspections" value={data.hcInspections.length} icon="shield-checkmark-outline" tint={COLORS.success} />
+              </View>
+              <View style={styles.statWrap}>
+                <StatTile
+                  label="Issues Found"
+                  value={data.hcInspections.filter((i) => i.compliance_status !== "Compliant").length}
+                  icon="alert-circle-outline"
+                  tint={COLORS.warning}
+                />
+              </View>
             </>
           )}
-        </View>
+        </ScrollView>
 
         <Text style={styles.sectionTitle}>Quick Actions</Text>
         <View style={styles.quickGrid}>
@@ -395,7 +424,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   offlineBannerText: { fontSize: 12.5, fontWeight: "700", color: "#92400E", flex: 1 },
-  statsRow: { flexDirection: "row", gap: 10, marginVertical: SPACING.md },
+  statsRow: { flexDirection: "row", gap: 10, paddingRight: 8 },
+  statWrap: { width: 144 },
   sectionTitle: { fontSize: 16, fontWeight: "800", color: COLORS.text, marginBottom: 10 },
   sectionRow: {
     flexDirection: "row",

@@ -325,39 +325,47 @@ export function NotificationBell({
     toast && typeof document !== "undefined"
       ? createPortal(
           <div
-            style={{ zIndex: 9999 }}
-            className="fixed right-5 bottom-5 w-80 overflow-hidden rounded-2xl border-2 border-[#C084FC] bg-white p-4 shadow-[0_20px_50px_rgba(90,21,93,0.28)] transition-all duration-300 sm:w-96"
+            style={{
+              position: "fixed",
+              top: 80,
+              right: 20,
+              zIndex: 9999,
+            }}
+            className="w-[min(24rem,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[#D8B4FE] bg-white shadow-[0_20px_50px_rgba(90,21,93,0.24)]"
           >
-            <div className="flex items-start justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => void handleClickNotification(toast)}
-                className="flex flex-1 items-start gap-2.5 text-left"
-              >
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5A155D] to-[#9333EA] text-white">
-                  <Sparkles className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-[13px] font-extrabold text-[#1E1633]">
-                    {toast.title}
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-[#5E5272]">
-                    {toast.message}
-                  </p>
-                  <span className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#7E22CE]">
-                    Click to open module <ArrowRight className="h-3 w-3" />
-                  </span>
-                </div>
-              </button>
+            <div className="flex items-center justify-between border-b border-[#F3E8FF] bg-gradient-to-r from-[#FAF5FF] to-[#FFF1F9] px-4 py-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#7E22CE]">
+                <Sparkles className="h-3.5 w-3.5" /> New Notification
+              </span>
               <button
                 type="button"
                 onClick={() => setToast(null)}
-                className="rounded-lg p-1 text-[#7C718D] hover:bg-[#F4EEF9]"
+                className="rounded-lg p-1 text-[#7C718D] hover:bg-[#EFE4F7]"
                 aria-label="Dismiss"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => void handleClickNotification(toast)}
+              className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-[#FCF9FF]"
+            >
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5A155D] to-[#9333EA] text-white shadow-xs">
+                <Bell className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-extrabold text-[#1E1633] leading-snug">
+                  {toast.title}
+                </p>
+                <p className="mt-1 text-[12px] leading-relaxed text-[#5E5272]">
+                  {toast.message}
+                </p>
+                <span className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#7E22CE]">
+                  Click to open module <ArrowRight className="h-3 w-3" />
+                </span>
+              </div>
+            </button>
           </div>,
           document.body
         )
