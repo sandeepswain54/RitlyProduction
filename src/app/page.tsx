@@ -106,13 +106,13 @@ export default function PublicHomePage() {
       {/* HERO SECTION */}
       <section
         id="home"
-        className="relative overflow-hidden bg-gradient-to-br from-[#FBF7FE] via-[#F6ECF9] to-[#F9E3F0]"
+        className="relative flex min-h-[calc(100vh-4rem)] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#FBF7FE] via-[#F6ECF9] to-[#F9E3F0]"
       >
         {/* Ambient Animated Blobs */}
         <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#E9D5FF]/60 blur-3xl animate-blob" />
         <div className="pointer-events-none absolute -right-24 top-10 h-80 w-80 rounded-full bg-[#FBCFE8]/60 blur-3xl animate-blob" />
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 pt-10 pb-8 sm:px-6 lg:grid-cols-12 lg:px-8 lg:pt-14 lg:pb-12">
+        <div className="relative mx-auto my-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-10">
           {/* Left Copy */}
           <div className="lg:col-span-6 animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#E5D2F2] bg-white/90 px-3.5 py-1 text-[12px] font-semibold text-[#7E22CE] shadow-xs">
@@ -174,7 +174,7 @@ export default function PublicHomePage() {
         </div>
 
         {/* Bottom 6 Stats Bar */}
-        <div className="relative mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+        <div className="relative mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#EDE2F5] bg-white/95 p-4 shadow-[0_8px_28px_-8px_rgba(30,22,51,0.1)] backdrop-blur-md sm:grid-cols-3 lg:grid-cols-6">
             {HERO_STATS.map((stat) => {
               const Icon = stat.icon;
