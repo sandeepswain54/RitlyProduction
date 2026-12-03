@@ -10,6 +10,7 @@ import {
   FileText,
   Home,
   Layers,
+  QrCode,
   ShoppingCart,
   Truck,
   UserCheck,
@@ -31,9 +32,11 @@ import { GovtBeneficiaryModule } from "@/components/portal/roles/govt/GovtBenefi
 import { GovtEmployeesModule } from "@/components/portal/roles/govt/GovtEmployeesModule";
 import { GovtFieldOperationsModule } from "@/components/portal/roles/govt/GovtFieldOperationsModule";
 import { GovtReportsInspectionsModule } from "@/components/portal/roles/govt/GovtReportsInspectionsModule";
+import { GovtTraceabilityModule } from "@/components/portal/roles/govt/GovtTraceabilityModule";
 
 const NAV_ITEMS: PortalNavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
+  { id: "traceability", label: "Product Traceability", icon: QrCode },
   { id: "procurement", label: "Procurement & Orders", icon: ShoppingCart },
   { id: "contracts", label: "Contracts & Agreements", icon: FileText },
   { id: "suppliers", label: "Suppliers / Manufacturers", icon: Factory },
@@ -112,6 +115,8 @@ export function GovernmentDashboard({
           {activeTab === "beneficiaries" && (
             <GovtBeneficiaryModule org={org} data={data} runAction={runAction} />
           )}
+
+          {activeTab === "traceability" && <GovtTraceabilityModule />}
 
           {activeTab === "employees" && (
             <GovtEmployeesModule ops={ops} runOp={runOp} />

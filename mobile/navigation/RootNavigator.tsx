@@ -24,6 +24,7 @@ import { HumanAICompanionScreen } from "../screens/public/HumanAICompanionScreen
 // Shared
 import { ProfileScreen } from "../screens/shared/ProfileScreen";
 import { NotificationsScreen } from "../screens/shared/NotificationsScreen";
+import { BatchQrScannerScreen } from "../screens/shared/BatchQrScannerScreen";
 
 // Government: District Officer
 import { DistrictDashboardScreen } from "../screens/district/DistrictDashboardScreen";
@@ -447,6 +448,7 @@ function AuthenticatedApp() {
           />
         )}
       </Stack.Screen>
+      <Stack.Screen name="BatchQrScanner" component={BatchQrScannerScreen} />
     </Stack.Navigator>
   );
 }
@@ -506,6 +508,7 @@ function CompanyAuthenticatedApp() {
           />
         )}
       </Stack.Screen>
+      <Stack.Screen name="BatchQrScanner" component={BatchQrScannerScreen} />
     </Stack.Navigator>
   );
 }
@@ -794,6 +797,7 @@ function OrgAuthenticatedApp() {
       <Stack.Screen name="Notifications">
         {(props) => <NotificationsScreen {...props} notifications={data.notifications} refreshing={refreshing} onRefresh={onRefresh} />}
       </Stack.Screen>
+      <Stack.Screen name="BatchQrScanner" component={BatchQrScannerScreen} />
     </Stack.Navigator>
   );
 }

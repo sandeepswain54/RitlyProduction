@@ -8,6 +8,7 @@ import {
   Eye,
   History,
   Plus,
+  QrCode,
   Search,
   Trash2,
   Upload,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import type { CompanyPortalData } from "@/hooks/useCompanyPortalData";
 import type { ExtendedBatchRecord, ExtendedProductRecord } from "@/types/companyPortal";
+import { BatchQrTraceabilityModal } from "@/components/shared/BatchQrTraceabilityModal";
 
 interface ProductionBatchesModuleProps {
   data: CompanyPortalData;
@@ -64,6 +66,7 @@ export function ProductionBatchesModule({
 
   // Batch View Modal
   const [viewingBatch, setViewingBatch] = useState<ExtendedBatchRecord | null>(null);
+  const [qrBatch, setQrBatch] = useState<ExtendedBatchRecord | null>(null);
 
   const [nowTs] = useState(() => Date.now());
 
@@ -510,6 +513,29 @@ export function ProductionBatchesModule({
                       <td className="py-2.5 text-right space-x-1">
                         <button
                           type="button"
+                          onClick={async () => {
+                            const res = await fetch("/api/traceability", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                action: "ensure_batch_qr",
+                                payload: { batch_id: b.id },
+                              }),
+                            });
+                            if (res.ok) {
+                              const json = await res.json();
+                              setQrBatch(json.batch || b);
+                            } else {
+                              setQrBatch(b);
+                            }
+                          }}
+                          title="Generate / View QR & Journey"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#F3E8FF] px-2 py-1 text-[11px] font-bold text-[#7E22CE] hover:bg-[#E9D5FF]"
+                        >
+                          <QrCode className="h-3.5 w-3.5" /> QR
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setViewingBatch(b)}
                           className="rounded-lg p-1.5 text-[#5E5272] hover:bg-[#EFE2F7]"
                         >
@@ -815,6 +841,7 @@ export function ProductionBatchesModule({
           </div>
         </div>
       )}
+      <BatchQrTraceabilityModal batch={qrBatch} onClose={() => setQrBatch(null)} />
     </div>
   );
 }

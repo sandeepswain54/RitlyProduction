@@ -8,7 +8,7 @@ import { Card, PrimaryButton, StatusBadge } from "../../components/UiComponents"
 import { useAuth } from "../../contexts/AuthContext";
 import { formatDate } from "../../utils/format";
 
-export function ProfileScreen() {
+export function ProfileScreen({ navigation }: { navigation?: any }) {
   const { employee, companyEmployee, orgEmployee, signOut } = useAuth();
 
   if (!employee && !companyEmployee && !orgEmployee) return null;
@@ -92,11 +92,19 @@ export function ProfileScreen() {
           </View>
         </Card>
 
+        {navigation && (
+          <PrimaryButton
+            title="Scan Batch QR & Traceability"
+            onPress={() => navigation.navigate("BatchQrScanner")}
+            style={{ marginTop: 18 }}
+          />
+        )}
+
         <PrimaryButton
           title="Sign Out"
           variant="outline"
           onPress={signOut}
-          style={{ marginTop: 22 }}
+          style={{ marginTop: 12 }}
         />
       </ScrollView>
     </SafeAreaView>

@@ -177,6 +177,10 @@ export interface ExtendedBatchRecord {
   total_units?: number;
   document_url?: string;
   remarks?: string;
+  qr_token?: string;
+  qr_url?: string;
+  qr_status?: string;
+  qr_generated_at?: string;
   created_at: string;
 }
 
