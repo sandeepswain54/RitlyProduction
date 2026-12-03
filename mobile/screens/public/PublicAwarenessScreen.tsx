@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Modal, 
+  Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,21 +15,21 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS, GRADIENTS, RADIUS, SPACING } from "../../constants/theme";
 import { supabase } from "../../services/supabase";
 import type { AwarenessContent, OrganizationItem } from "../../types/mobile";
-import { Card, PrimaryButton } from "../../components/UiComponents";
-
-const TOPICS = [
-  { key: "Basics", label: "Learn the Basics", icon: "book-outline" as const, tint: "#7E22CE" },
-  { key: "Hygiene", label: "Hygiene & Care", icon: "water-outline" as const, tint: "#EC4899" },
-  { key: "Products", label: "Products & Use", icon: "bandage-outline" as const, tint: "#8B5CF6" },
-  { key: "Myths", label: "Myths & Facts", icon: "shield-checkmark-outline" as const, tint: "#10B981" },
-  { key: "Videos", label: "Health Guides", icon: "play-circle-outline" as const, tint: "#3B82F6" },
-  { key: "Quiz", label: "Awareness Quiz", icon: "trophy-outline" as const, tint: "#F59E0B" },
-];
+import { PrimaryButton } from "../../components/UiComponents";
+import { speakInstruction, stopSpeech } from "../../utils/speech";
+import {
+  EXPLORE_MORE_ITEMS,
+  TOPIC_CARDS,
+  TOPIC_DETAILS,
+  type DetailSubTab,
+  type InteractiveSubItem,
+  type TopicKey,
+} from "./awarenessData";
 
 const CURATED_FALLBACK: AwarenessContent[] = [
   {
     id: "curated-1",
-    title: "Understanding Your Menstrual Cycle",
+    title: "Understanding Menstrual Health Basics",
     category: "Basics",
     language: "English",
     summary: "A simple guide to the 28-day menstrual cycle, ovulation, and healthy period signs.",
@@ -79,13 +80,37 @@ const QUIZ_QUESTIONS = [
   },
 ];
 
+function getItemTextForTab(item: InteractiveSubItem, tab: DetailSubTab): string {
+  switch (tab) {
+    case "learn":
+      return item.learnText;
+    case "howTo":
+      return item.howToText;
+    case "compare":
+      return item.compareText;
+    case "care":
+      return item.careText;
+  }
+}
+
 export function PublicAwarenessScreen({ navigation }: { navigation: any }) {
+  const scrollRef = useRef<any>(null);
   const [articles, setArticles] = useState<AwarenessContent[]>(CURATED_FALLBACK);
   const [facilities, setFacilities] = useState<OrganizationItem[]>([]);
   const [search, setSearch] = useState("");
-  const [selectedCat, setSelectedCat] = useState<string>("All");
   const [activeTab, setActiveTab] = useState<"learn" | "nearby">("learn");
+  const [bottomNav, setBottomNav] = useState<"home" | "learn" | "play" | "resources">("home");
+
+  // Interactive Topic Detail Modal state
+  const [detailTopic, setDetailTopic] = useState<Exclude<TopicKey, "Quiz"> | null>(null);
+  const [detailSubTab, setDetailSubTab] = useState<DetailSubTab>("learn");
+  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Article Reader Modal
   const [selectedArticle, setSelectedArticle] = useState<AwarenessContent | null>(null);
+
+  // Quiz Modal
   const [quizOpen, setQuizOpen] = useState(false);
   const [quizIdx, setQuizIdx] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
@@ -116,20 +141,70 @@ export function PublicAwarenessScreen({ navigation }: { navigation: any }) {
     })();
     return () => {
       active = false;
+      stopSpeech();
     };
   }, []);
 
+  const filteredTopics = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return TOPIC_CARDS;
+    return TOPIC_CARDS.filter(
+      (t) =>
+        t.label.toLowerCase().includes(q) ||
+        t.subtitle.toLowerCase().includes(q) ||
+        t.key.toLowerCase().includes(q)
+    );
+  }, [search]);
+
   const filteredArticles = useMemo(() => {
-    return articles.filter((a) => {
-      const matchCat = selectedCat === "All" || a.category === selectedCat;
-      const q = search.trim().toLowerCase();
-      const matchSearch =
+    const q = search.trim().toLowerCase();
+    return articles.filter(
+      (a) =>
         !q ||
         a.title.toLowerCase().includes(q) ||
-        a.summary.toLowerCase().includes(q);
-      return matchCat && matchSearch;
-    });
-  }, [articles, selectedCat, search]);
+        a.summary.toLowerCase().includes(q) ||
+        a.category.toLowerCase().includes(q)
+    );
+  }, [articles, search]);
+
+  const openTopic = (key: TopicKey) => {
+    if (key === "Quiz") {
+      setQuizIdx(0);
+      setQuizScore(0);
+      setQuizDone(false);
+      setQuizOpen(true);
+      return;
+    }
+    const detail = TOPIC_DETAILS[key];
+    setDetailTopic(key);
+    setDetailSubTab("learn");
+    setExpandedItemId(detail.items[0]?.id ?? null);
+    setIsSpeaking(false);
+    stopSpeech();
+  };
+
+  const closeDetailModal = () => {
+    stopSpeech();
+    setIsSpeaking(false);
+    setDetailTopic(null);
+  };
+
+  const toggleSpeakTopic = () => {
+    if (!detailTopic) return;
+    if (isSpeaking) {
+      stopSpeech();
+      setIsSpeaking(false);
+      return;
+    }
+    const detail = TOPIC_DETAILS[detailTopic];
+    const activeItem =
+      detail.items.find((it) => it.id === expandedItemId) ?? detail.items[0];
+    const speechText = activeItem
+      ? `${detail.title}. ${activeItem.title}. ${getItemTextForTab(activeItem, detailSubTab)} Remember: ${detail.rememberTip}`
+      : `${detail.title}. ${detail.subtitle}`;
+    setIsSpeaking(true);
+    speakInstruction(speechText, "en", true);
+  };
 
   const handleQuizAnswer = (idx: number) => {
     if (idx === QUIZ_QUESTIONS[quizIdx].answerIdx) {
@@ -142,10 +217,16 @@ export function PublicAwarenessScreen({ navigation }: { navigation: any }) {
     }
   };
 
+  const activeDetail = detailTopic ? TOPIC_DETAILS[detailTopic] : null;
+
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container}>
-        {/* Header */}
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Top Header */}
         <View style={styles.topHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.hiText}>Hi there! 👋</Text>
@@ -154,6 +235,7 @@ export function PublicAwarenessScreen({ navigation }: { navigation: any }) {
           <TouchableOpacity
             onPress={() => navigation.navigate("OrgSelect")}
             style={styles.staffPill}
+            activeOpacity={0.85}
           >
             <Ionicons name="log-in-outline" size={15} color={COLORS.primaryDark} />
             <Text style={styles.staffPillText}>Staff Login</Text>
@@ -170,166 +252,633 @@ export function PublicAwarenessScreen({ navigation }: { navigation: any }) {
             placeholderTextColor={COLORS.textLight}
             style={styles.searchInput}
           />
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch("")}>
+              <Ionicons name="close-circle" size={18} color={COLORS.textLight} />
+            </TouchableOpacity>
+          )}
         </View>
 
-        {/* Hero Banner */}
-        <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate("LearnAndPlay")}>
-          <LinearGradient colors={GRADIENTS.hero} style={styles.heroBanner}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.heroTitle}>Learn & Play Games 🎮</Text>
-              <Text style={styles.heroSub}>
+        {/* Learn & Play Games Hero Banner */}
+        <TouchableOpacity
+          activeOpacity={0.92}
+          onPress={() => navigation.navigate("LearnAndPlay")}
+          style={{ marginBottom: SPACING.md }}
+        >
+          <LinearGradient
+            colors={GRADIENTS.primary}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.gameBanner}
+          >
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={styles.gameBannerTitle}>Learn & Play Games 🎮</Text>
+              <Text style={styles.gameBannerSub}>
                 Play voice-guided Reusable Pad, Myth vs Fact, Cycle & Hygiene games (EN / HI / OR)!
               </Text>
+              <View style={styles.bannerPlayRow}>
+                <View style={styles.gamePlayCircle}>
+                  <Ionicons name="play" size={16} color="#FFFFFF" />
+                </View>
+                <Text style={styles.bannerPlayHint}>Tap to Play</Text>
+              </View>
             </View>
-            <View style={styles.heroBadge}>
-              <Ionicons name="play" size={26} color={COLORS.white} />
+            <View style={styles.bannerMascotBox}>
+              <Text style={{ fontSize: 38 }}>👧🏽</Text>
+              <View style={styles.bannerBadgeMini}>
+                <Ionicons name="game-controller" size={14} color="#7C3AED" />
+              </View>
             </View>
           </LinearGradient>
         </TouchableOpacity>
 
-        {/* Tabs: Learn vs Nearby Healthcare */}
-        <View style={styles.tabRow}>
+        {/* Segmented Pill Tabs */}
+        <View style={styles.segmentWrap}>
           <TouchableOpacity
             onPress={() => setActiveTab("learn")}
-            style={[styles.tabBtn, activeTab === "learn" && styles.tabBtnActive]}
+            style={styles.segmentBtnWrap}
+            activeOpacity={0.9}
           >
-            <Text style={[styles.tabText, activeTab === "learn" && styles.tabTextActive]}>
-              Awareness Topics
-            </Text>
+            {activeTab === "learn" ? (
+              <LinearGradient
+                colors={GRADIENTS.primary}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.segmentBtnActive}
+              >
+                <Text style={styles.segmentTextActive}>Awareness Topics</Text>
+              </LinearGradient>
+            ) : (
+              <View style={styles.segmentBtn}>
+                <Text style={styles.segmentText}>Awareness Topics</Text>
+              </View>
+            )}
           </TouchableOpacity>
+
           <TouchableOpacity
             onPress={() => setActiveTab("nearby")}
-            style={[styles.tabBtn, activeTab === "nearby" && styles.tabBtnActive]}
+            style={styles.segmentBtnWrap}
+            activeOpacity={0.9}
           >
-            <Text style={[styles.tabText, activeTab === "nearby" && styles.tabTextActive]}>
-              Support Centers ({facilities.length})
-            </Text>
+            {activeTab === "nearby" ? (
+              <LinearGradient
+                colors={GRADIENTS.primary}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.segmentBtnActive}
+              >
+                <Text style={styles.segmentTextActive}>
+                  Support Centers ({facilities.length})
+                </Text>
+              </LinearGradient>
+            ) : (
+              <View style={styles.segmentBtn}>
+                <Text style={styles.segmentText}>
+                  Support Centers ({facilities.length})
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
 
         {activeTab === "learn" ? (
           <>
-            {/* 6 Topic Grid */}
-            <View style={styles.grid}>
-              {TOPICS.map((t) => {
-                const active = selectedCat === t.key;
-                return (
-                  <TouchableOpacity
-                    key={t.key}
-                    onPress={() => {
-                      if (t.key === "Quiz") {
-                        setQuizIdx(0);
-                        setQuizScore(0);
-                        setQuizDone(false);
-                        setQuizOpen(true);
-                      } else {
-                        setSelectedCat(active ? "All" : t.key);
-                      }
-                    }}
-                    style={[styles.topicTile, active && styles.topicTileActive]}
-                  >
-                    <View style={[styles.topicIcon, { backgroundColor: `${t.tint}18` }]}>
-                      <Ionicons name={t.icon} size={22} color={t.tint} />
-                    </View>
-                    <Text style={styles.topicLabel}>{t.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Articles List */}
-            <Text style={styles.sectionTitle}>
-              {selectedCat === "All" ? "Featured Guides" : `${selectedCat} Guides`}
-            </Text>
-            <View style={{ gap: 10 }}>
-              {filteredArticles.map((art) => (
+            {/* 2x3 Pastel Topic Grid */}
+            <View style={styles.topicGrid}>
+              {filteredTopics.map((t) => (
                 <TouchableOpacity
-                  key={art.id}
-                  activeOpacity={0.85}
-                  onPress={() => setSelectedArticle(art)}
+                  key={t.key}
+                  onPress={() => openTopic(t.key)}
+                  activeOpacity={0.86}
+                  style={[
+                    styles.topicTile,
+                    { backgroundColor: t.cardBg, borderColor: t.cardBorder },
+                  ]}
                 >
-                  <Card>
-                    <View style={styles.artHeader}>
-                      <Text style={styles.artCat}>{art.category}</Text>
-                      <Text style={styles.artLang}>{art.language}</Text>
-                    </View>
-                    <Text style={styles.artTitle}>{art.title}</Text>
-                    <Text style={styles.artSummary} numberOfLines={2}>
-                      {art.summary}
-                    </Text>
-                  </Card>
+                  <View style={[styles.topicEmblem, { backgroundColor: t.iconBg }]}>
+                    <Text style={{ fontSize: 24 }}>{t.emoji}</Text>
+                  </View>
+                  <Text style={styles.topicLabel}>{t.label}</Text>
+                  <Text style={styles.topicSub} numberOfLines={3}>
+                    {t.subtitle}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>
+
+            {/* Featured Activities */}
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>Featured Activities ✨</Text>
+              <TouchableOpacity
+                onPress={() => navigation.navigate("LearnAndPlay")}
+                style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+              >
+                <Text style={styles.viewAllText}>View All</Text>
+                <Ionicons name="arrow-forward" size={14} color={COLORS.primary} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.featuredCard}>
+              <View style={styles.featuredIconWrap}>
+                <Text style={{ fontSize: 30 }}>💜</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.featuredTitle}>Reusable Pad Care Challenge</Text>
+                <Text style={styles.featuredSub}>
+                  Learn to wash, dry, fold and store the right way!
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => navigation.navigate("LearnAndPlay")}
+                activeOpacity={0.88}
+              >
+                <LinearGradient
+                  colors={GRADIENTS.primary}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.playNowBtn}
+                >
+                  <Text style={styles.playNowText}>Play Now</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+
+            {/* Explore More Horizontal Strip */}
+            <Text style={[styles.sectionTitle, { marginTop: SPACING.md, marginBottom: 10 }]}>
+              Explore More
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.exploreStrip}
+            >
+              {EXPLORE_MORE_ITEMS.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  activeOpacity={0.85}
+                  style={styles.exploreCard}
+                  onPress={() => {
+                    if (item.targetRoute) {
+                      navigation.navigate(item.targetRoute);
+                    } else if (item.targetTopic) {
+                      openTopic(item.targetTopic);
+                    }
+                  }}
+                >
+                  <View style={[styles.exploreIconBox, { backgroundColor: item.bg }]}>
+                    <Text style={{ fontSize: 22 }}>{item.emoji}</Text>
+                  </View>
+                  <Text style={styles.exploreLabel} numberOfLines={2}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {/* Community Guides & Articles */}
+            <Text style={[styles.sectionTitle, { marginTop: SPACING.lg, marginBottom: 10 }]}>
+              Guides & Articles
+            </Text>
+            {filteredArticles.map((art) => (
+              <TouchableOpacity
+                key={art.id}
+                onPress={() => setSelectedArticle(art)}
+                activeOpacity={0.88}
+                style={styles.articleCard}
+              >
+                <View style={styles.articleTopRow}>
+                  <View style={styles.catBadge}>
+                    <Text style={styles.catBadgeText}>{art.category.toUpperCase()}</Text>
+                  </View>
+                  <Text style={styles.langBadge}>{art.language}</Text>
+                </View>
+                <Text style={styles.articleTitle}>{art.title}</Text>
+                <Text style={styles.articleSummary} numberOfLines={2}>
+                  {art.summary}
+                </Text>
+                <View style={styles.readMoreRow}>
+                  <Text style={styles.readMoreText}>Read Interactive Guide</Text>
+                  <Ionicons name="chevron-forward" size={14} color={COLORS.primary} />
+                </View>
+              </TouchableOpacity>
+            ))}
           </>
         ) : (
-          <View style={{ gap: 10 }}>
-            <Text style={styles.sectionTitle}>Verified Healthcare & NGO Support Centers</Text>
-            {facilities.map((f) => (
-              <Card key={f.id}>
-                <Text style={styles.artTitle}>{f.org_name}</Text>
-                <Text style={styles.artSummary}>
-                  {f.org_type.toUpperCase()} • {f.district || "Odisha"}, {f.state || "India"}
+          <View>
+            <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>
+              Health & NGO Support Centers
+            </Text>
+            {facilities.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Ionicons name="medical-outline" size={32} color={COLORS.primary} />
+                <Text style={styles.emptyTitle}>No centers loaded yet</Text>
+                <Text style={styles.emptySub}>
+                  Verified health clinics and NGO support hubs appear here once synced.
                 </Text>
-                {f.address ? (
-                  <Text style={[styles.artSummary, { marginTop: 4 }]}>{f.address}</Text>
-                ) : null}
-                {f.phone ? (
-                  <Text style={{ fontSize: 12, color: COLORS.primary, fontWeight: "700", marginTop: 6 }}>
-                    Helpline / Contact: {f.phone}
-                  </Text>
-                ) : null}
-              </Card>
-            ))}
+              </View>
+            ) : (
+              facilities.map((org) => (
+                <View key={org.id} style={styles.facilityCard}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                    <View style={styles.facilityIcon}>
+                      <Ionicons
+                        name={org.org_type === "healthcare" ? "medkit" : "heart"}
+                        size={18}
+                        color={COLORS.primary}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.facilityName}>{org.org_name}</Text>
+                      <Text style={styles.facilitySub}>
+                        {org.org_type.toUpperCase()} • {org.district ?? "District"},{" "}
+                        {org.state ?? "State"}
+                      </Text>
+                    </View>
+                  </View>
+                  {org.address ? (
+                    <Text style={styles.facilityMeta}>{org.address}</Text>
+                  ) : null}
+                  {org.phone ? (
+                    <Text style={styles.facilityPhone}>📞 {org.phone}</Text>
+                  ) : null}
+                </View>
+              ))
+            )}
           </View>
         )}
       </ScrollView>
 
-      {/* Article Detail Modal */}
-      <Modal visible={!!selectedArticle} animationType="slide" transparent>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.artCat}>{selectedArticle?.category}</Text>
-            <Text style={[styles.artTitle, { fontSize: 19, marginTop: 6 }]}>
-              {selectedArticle?.title}
-            </Text>
-            <ScrollView style={{ maxHeight: 300, marginVertical: 12 }}>
-              <Text style={styles.modalBody}>{selectedArticle?.body}</Text>
-            </ScrollView>
-            <PrimaryButton title="Close" onPress={() => setSelectedArticle(null)} />
-          </View>
-        </View>
+      {/* Bottom Navigation Bar */}
+      <View style={styles.bottomBar}>
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => {
+            setBottomNav("home");
+            setActiveTab("learn");
+            scrollRef.current?.scrollTo({ y: 0, animated: true });
+          }}
+        >
+          <Ionicons
+            name={bottomNav === "home" ? "home" : "home-outline"}
+            size={21}
+            color={bottomNav === "home" ? COLORS.primary : COLORS.textMuted}
+          />
+          <Text
+            style={[
+              styles.bottomTabText,
+              bottomNav === "home" && styles.bottomTabTextActive,
+            ]}
+          >
+            Home
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => {
+            setBottomNav("learn");
+            openTopic("Products");
+          }}
+        >
+          <Ionicons
+            name={bottomNav === "learn" ? "book" : "book-outline"}
+            size={21}
+            color={bottomNav === "learn" ? COLORS.primary : COLORS.textMuted}
+          />
+          <Text
+            style={[
+              styles.bottomTabText,
+              bottomNav === "learn" && styles.bottomTabTextActive,
+            ]}
+          >
+            Learn
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => {
+            setBottomNav("play");
+            navigation.navigate("LearnAndPlay");
+          }}
+        >
+          <Ionicons
+            name={bottomNav === "play" ? "game-controller" : "game-controller-outline"}
+            size={21}
+            color={bottomNav === "play" ? COLORS.primary : COLORS.textMuted}
+          />
+          <Text
+            style={[
+              styles.bottomTabText,
+              bottomNav === "play" && styles.bottomTabTextActive,
+            ]}
+          >
+            Play
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => {
+            setBottomNav("resources");
+            setActiveTab("nearby");
+            scrollRef.current?.scrollTo({ y: 0, animated: true });
+          }}
+        >
+          <Ionicons
+            name={bottomNav === "resources" ? "list" : "list-outline"}
+            size={21}
+            color={bottomNav === "resources" ? COLORS.primary : COLORS.textMuted}
+          />
+          <Text
+            style={[
+              styles.bottomTabText,
+              bottomNav === "resources" && styles.bottomTabTextActive,
+            ]}
+          >
+            Resources
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Interactive Topic Detail Modal (Matches Reference Right Panel) */}
+      <Modal
+        visible={!!activeDetail}
+        animationType="slide"
+        onRequestClose={closeDetailModal}
+      >
+        <SafeAreaView style={styles.modalSafe} edges={["top", "bottom"]}>
+          {activeDetail && (
+            <>
+              {/* Modal Top Bar */}
+              <View style={styles.detailHeader}>
+                <TouchableOpacity onPress={closeDetailModal} style={styles.circleNavBtn}>
+                  <Ionicons name="arrow-back" size={20} color={COLORS.text} />
+                </TouchableOpacity>
+
+                <View style={styles.brandRow}>
+                  <Image
+                    source={require("../../assets/ritly-logo.jpg")}
+                    style={styles.brandLogo}
+                    resizeMode="contain"
+                  />
+                  <Text style={styles.brandText}>RitlyProduction</Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={toggleSpeakTopic}
+                  style={[
+                    styles.circleNavBtn,
+                    isSpeaking && { backgroundColor: "#F3E8FF", borderColor: COLORS.primary },
+                  ]}
+                >
+                  <Ionicons
+                    name={isSpeaking ? "volume-high" : "volume-medium-outline"}
+                    size={20}
+                    color={isSpeaking ? COLORS.primary : COLORS.text}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                contentContainerStyle={styles.detailScroll}
+                showsVerticalScrollIndicator={false}
+              >
+                {/* Topic Hero */}
+                <View style={styles.detailHero}>
+                  <View
+                    style={[
+                      styles.detailHeroCircle,
+                      { backgroundColor: activeDetail.heroBg },
+                    ]}
+                  >
+                    <Text style={{ fontSize: 42 }}>{activeDetail.heroEmoji}</Text>
+                  </View>
+                  <Text style={styles.detailTitle}>{activeDetail.title}</Text>
+                  <Text style={styles.detailSubtitle}>{activeDetail.subtitle}</Text>
+                </View>
+
+                {/* Sub-tabs: Learn | How to Use | Compare | Care Tips */}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.subTabsRow}
+                >
+                  {activeDetail.subTabs.map((st) => {
+                    const selected = detailSubTab === st.key;
+                    return (
+                      <TouchableOpacity
+                        key={st.key}
+                        onPress={() => setDetailSubTab(st.key)}
+                        activeOpacity={0.85}
+                      >
+                        {selected ? (
+                          <LinearGradient
+                            colors={GRADIENTS.primary}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={styles.subTabActive}
+                          >
+                            <Text style={styles.subTabTextActive}>{st.label}</Text>
+                          </LinearGradient>
+                        ) : (
+                          <View style={styles.subTab}>
+                            <Text style={styles.subTabText}>{st.label}</Text>
+                          </View>
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+
+                {/* Interactive Item List */}
+                <View style={{ gap: 10, marginTop: 12 }}>
+                  {activeDetail.items.map((item) => {
+                    const isOpen = expandedItemId === item.id;
+                    const bodyText = getItemTextForTab(item, detailSubTab);
+                    return (
+                      <TouchableOpacity
+                        key={item.id}
+                        activeOpacity={0.9}
+                        onPress={() => setExpandedItemId(isOpen ? null : item.id)}
+                        style={[
+                          styles.itemCard,
+                          isOpen && styles.itemCardActive,
+                        ]}
+                      >
+                        <View style={styles.itemHeaderRow}>
+                          <View
+                            style={[
+                              styles.itemIconBox,
+                              { backgroundColor: item.tintBg },
+                            ]}
+                          >
+                            <Text style={{ fontSize: 24 }}>{item.emoji}</Text>
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.itemTitle}>{item.title}</Text>
+                            <Text style={styles.itemShortDesc}>{item.shortDesc}</Text>
+                          </View>
+                          <Ionicons
+                            name={isOpen ? "chevron-down" : "chevron-forward"}
+                            size={18}
+                            color={isOpen ? COLORS.primary : COLORS.textMuted}
+                          />
+                        </View>
+
+                        {isOpen && (
+                          <View style={styles.itemExpandedBox}>
+                            <Text style={styles.itemExpandedText}>{bodyText}</Text>
+                            <TouchableOpacity
+                              onPress={() => {
+                                setIsSpeaking(true);
+                                speakInstruction(`${item.title}. ${bodyText}`, "en", true);
+                              }}
+                              style={styles.listenInlineBtn}
+                            >
+                              <Ionicons name="volume-high-outline" size={14} color={COLORS.primary} />
+                              <Text style={styles.listenInlineText}>Listen</Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Remember Tip Box */}
+                <View style={styles.rememberBox}>
+                  <View style={styles.rememberIconWrap}>
+                    <Text style={{ fontSize: 24 }}>💡</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rememberTitle}>Remember</Text>
+                    <Text style={styles.rememberBody}>{activeDetail.rememberTip}</Text>
+                  </View>
+                </View>
+
+                {/* Interactive Action CTAs */}
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  onPress={() => {
+                    closeDetailModal();
+                    navigation.navigate("HumanAICompanion");
+                  }}
+                >
+                  <LinearGradient
+                    colors={GRADIENTS.primary}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.detailPrimaryCta}
+                  >
+                    <Ionicons name="mic-outline" size={18} color="#FFFFFF" />
+                    <Text style={styles.detailPrimaryCtaText}>
+                      Ask Riya (Live AI Companion)
+                    </Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  onPress={() => {
+                    const target = activeDetail.ctaTarget;
+                    closeDetailModal();
+                    navigation.navigate(target);
+                  }}
+                  style={styles.detailSecondaryCta}
+                >
+                  <Ionicons name="game-controller-outline" size={18} color={COLORS.primary} />
+                  <Text style={styles.detailSecondaryCtaText}>
+                    {activeDetail.ctaLabel}
+                  </Text>
+                </TouchableOpacity>
+              </ScrollView>
+            </>
+          )}
+        </SafeAreaView>
       </Modal>
 
-      {/* Interactive Quiz Modal */}
-      <Modal visible={quizOpen} animationType="fade" transparent>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.artCat}>Menstrual Health Quiz</Text>
+      {/* Article Reader Modal */}
+      <Modal
+        visible={!!selectedArticle}
+        animationType="slide"
+        onRequestClose={() => {
+          stopSpeech();
+          setSelectedArticle(null);
+        }}
+      >
+        <SafeAreaView style={styles.modalSafe} edges={["top", "bottom"]}>
+          <View style={styles.modalHeader}>
+            <TouchableOpacity
+              onPress={() => {
+                stopSpeech();
+                setSelectedArticle(null);
+              }}
+              style={styles.circleNavBtn}
+            >
+              <Ionicons name="close" size={20} color={COLORS.text} />
+            </TouchableOpacity>
+            <Text style={styles.modalHeaderTitle}>Health Guide</Text>
+            <TouchableOpacity
+              onPress={() => {
+                if (selectedArticle) {
+                  speakInstruction(
+                    `${selectedArticle.title}. ${selectedArticle.body}`,
+                    "en",
+                    true
+                  );
+                }
+              }}
+              style={styles.circleNavBtn}
+            >
+              <Ionicons name="volume-high-outline" size={20} color={COLORS.primary} />
+            </TouchableOpacity>
+          </View>
+          {selectedArticle && (
+            <ScrollView contentContainerStyle={{ padding: SPACING.md }}>
+              <View style={styles.catBadge}>
+                <Text style={styles.catBadgeText}>{selectedArticle.category}</Text>
+              </View>
+              <Text style={styles.modalTitle}>{selectedArticle.title}</Text>
+              <Text style={styles.modalSummary}>{selectedArticle.summary}</Text>
+              <View style={styles.modalDivider} />
+              <Text style={styles.modalBody}>{selectedArticle.body}</Text>
+            </ScrollView>
+          )}
+        </SafeAreaView>
+      </Modal>
+
+      {/* Quiz Modal */}
+      <Modal visible={quizOpen} animationType="slide" onRequestClose={() => setQuizOpen(false)}>
+        <SafeAreaView style={styles.modalSafe} edges={["top", "bottom"]}>
+          <View style={styles.modalHeader}>
+            <TouchableOpacity onPress={() => setQuizOpen(false)} style={styles.circleNavBtn}>
+              <Ionicons name="close" size={20} color={COLORS.text} />
+            </TouchableOpacity>
+            <Text style={styles.modalHeaderTitle}>Awareness Quiz</Text>
+            <View style={{ width: 38 }} />
+          </View>
+          <View style={{ padding: SPACING.lg, flex: 1 }}>
             {quizDone ? (
-              <View style={{ alignItems: "center", paddingVertical: 18 }}>
-                <Ionicons name="trophy" size={44} color={COLORS.warning} />
-                <Text style={[styles.artTitle, { fontSize: 20, marginTop: 10 }]}>
-                  Score: {quizScore} / {QUIZ_QUESTIONS.length}
-                </Text>
-                <Text style={[styles.artSummary, { textAlign: "center", marginTop: 6 }]}>
-                  Great job staying informed about menstrual hygiene and health!
+              <View style={styles.quizDoneCard}>
+                <Text style={{ fontSize: 48 }}>🏆</Text>
+                <Text style={styles.quizDoneTitle}>Great Job!</Text>
+                <Text style={styles.quizDoneScore}>
+                  You scored {quizScore} / {QUIZ_QUESTIONS.length}
                 </Text>
                 <PrimaryButton
                   title="Done"
                   onPress={() => setQuizOpen(false)}
-                  style={{ marginTop: 18, width: "100%" }}
+                  style={{ width: "100%", marginTop: SPACING.lg }}
                 />
               </View>
             ) : (
-              <View style={{ marginTop: 10 }}>
-                <Text style={{ fontSize: 12, color: COLORS.textMuted }}>
+              <View>
+                <Text style={styles.quizStep}>
                   Question {quizIdx + 1} of {QUIZ_QUESTIONS.length}
                 </Text>
-                <Text style={[styles.artTitle, { marginTop: 6, marginBottom: 14 }]}>
-                  {QUIZ_QUESTIONS[quizIdx].q}
-                </Text>
-                <View style={{ gap: 10 }}>
+                <Text style={styles.quizQ}>{QUIZ_QUESTIONS[quizIdx].q}</Text>
+                <View style={{ gap: 12, marginTop: SPACING.lg }}>
                   {QUIZ_QUESTIONS[quizIdx].options.map((opt, idx) => (
                     <TouchableOpacity
                       key={opt}
@@ -340,134 +889,469 @@ export function PublicAwarenessScreen({ navigation }: { navigation: any }) {
                     </TouchableOpacity>
                   ))}
                 </View>
-                <TouchableOpacity
-                  onPress={() => setQuizOpen(false)}
-                  style={{ marginTop: 16, alignItems: "center" }}
-                >
-                  <Text style={{ color: COLORS.textMuted, fontWeight: "700" }}>Close Quiz</Text>
-                </TouchableOpacity>
               </View>
             )}
           </View>
-        </View>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.bg },
-  container: { padding: SPACING.lg, paddingBottom: 40 },
-  topHeader: { flexDirection: "row", alignItems: "center", marginBottom: 14 },
-  hiText: { fontSize: 22, fontWeight: "900", color: COLORS.text },
+  safe: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { padding: SPACING.md, paddingBottom: 24 },
+  topHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: SPACING.md,
+  },
+  hiText: { fontSize: 24, fontWeight: "800", color: COLORS.text },
   subText: { fontSize: 13, color: COLORS.textMuted, marginTop: 2 },
   staffPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: COLORS.primarySoft,
+    backgroundColor: "#F3E8FF",
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: "#E9D5FF",
   },
   staffPillText: { fontSize: 12, fontWeight: "700", color: COLORS.primaryDark },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: RADIUS.full,
     paddingHorizontal: 14,
-    height: 44,
+    paddingVertical: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
+    marginBottom: SPACING.md,
     gap: 8,
-    marginBottom: 14,
   },
-  searchInput: { flex: 1, fontSize: 13.5, color: COLORS.text },
-  heroBanner: {
-    borderRadius: RADIUS.xl,
-    padding: 20,
+  searchInput: { flex: 1, fontSize: 14, color: COLORS.text, paddingVertical: 0 },
+  gameBanner: {
+    borderRadius: 20,
+    padding: 16,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 16,
   },
-  heroTitle: { fontSize: 18, fontWeight: "900", color: COLORS.white },
-  heroSub: { fontSize: 12.5, color: "rgba(255,255,255,0.9)", marginTop: 4, lineHeight: 18 },
-  heroBadge: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "rgba(255,255,255,0.22)",
+  gameBannerTitle: { fontSize: 17, fontWeight: "800", color: "#FFFFFF" },
+  gameBannerSub: {
+    fontSize: 12,
+    color: "rgba(255,255,255,0.92)",
+    marginTop: 4,
+    lineHeight: 17,
+  },
+  bannerPlayRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 10,
+  },
+  gamePlayCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.28)",
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: 12,
   },
-  tabRow: {
-    flexDirection: "row",
-    backgroundColor: COLORS.cardMuted,
-    borderRadius: RADIUS.md,
-    padding: 4,
-    marginBottom: 16,
-  },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: 9,
+  bannerPlayHint: { fontSize: 12, fontWeight: "700", color: "#FFFFFF" },
+  bannerMascotBox: {
+    width: 74,
+    height: 74,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
-    borderRadius: RADIUS.sm,
+    justifyContent: "center",
+    position: "relative",
   },
-  tabBtnActive: { backgroundColor: COLORS.white },
-  tabText: { fontSize: 13, fontWeight: "700", color: COLORS.textMuted },
-  tabTextActive: { color: COLORS.primaryDark },
-  grid: {
+  bannerBadgeMini: {
+    position: "absolute",
+    bottom: -4,
+    right: -4,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  segmentWrap: {
+    flexDirection: "row",
+    backgroundColor: "#F3E8FF",
+    borderRadius: RADIUS.full,
+    padding: 4,
+    marginBottom: SPACING.md,
+  },
+  segmentBtnWrap: { flex: 1 },
+  segmentBtn: {
+    paddingVertical: 10,
+    borderRadius: RADIUS.full,
+    alignItems: "center",
+  },
+  segmentBtnActive: {
+    paddingVertical: 10,
+    borderRadius: RADIUS.full,
+    alignItems: "center",
+  },
+  segmentText: { fontSize: 13, fontWeight: "700", color: COLORS.textMuted },
+  segmentTextActive: { fontSize: 13, fontWeight: "800", color: "#FFFFFF" },
+  topicGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
+    justifyContent: "space-between",
     gap: 10,
-    marginBottom: 18,
+    marginBottom: SPACING.md,
   },
   topicTile: {
-    width: "48%",
-    backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
-    padding: 14,
-    alignItems: "center",
+    width: "48.3%",
+    borderRadius: 18,
+    padding: 13,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    alignItems: "center",
   },
-  topicTileActive: { borderColor: COLORS.primary, backgroundColor: "#FBF7FF" },
-  topicIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  topicEmblem: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
   },
-  topicLabel: { fontSize: 13, fontWeight: "700", color: COLORS.text, textAlign: "center" },
-  sectionTitle: { fontSize: 16, fontWeight: "800", color: COLORS.text, marginBottom: 10 },
-  artHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
-  artCat: { fontSize: 11, fontWeight: "800", color: COLORS.primary, textTransform: "uppercase" },
-  artLang: { fontSize: 11, color: COLORS.textMuted, fontWeight: "600" },
-  artTitle: { fontSize: 15, fontWeight: "800", color: COLORS.text },
-  artSummary: { fontSize: 12.5, color: COLORS.textMuted, marginTop: 4, lineHeight: 18 },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(30,17,42,0.5)",
-    justifyContent: "center",
-    padding: 20,
+  topicLabel: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: COLORS.text,
+    textAlign: "center",
   },
-  modalCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: RADIUS.xl,
-    padding: 22,
+  topicSub: {
+    fontSize: 11.5,
+    color: COLORS.textMuted,
+    textAlign: "center",
+    marginTop: 4,
+    lineHeight: 16,
   },
-  modalBody: { fontSize: 14, color: COLORS.text, lineHeight: 22 },
-  quizOption: {
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  sectionTitle: { fontSize: 17, fontWeight: "800", color: COLORS.text },
+  viewAllText: { fontSize: 13, fontWeight: "700", color: COLORS.primary },
+  featuredCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
     padding: 13,
-    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: "#E9D5FF",
+    shadowColor: "#7E22CE",
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  quizOptionText: { fontSize: 14, fontWeight: "600", color: COLORS.text },
-});
+  featuredIconWrap: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: "#F3E8FF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  featuredTitle: { fontSize: 14, fontWeight: "800", color: COLORS.text },
+  featuredSub: { fontSize: 12, color: COLORS.textMuted, marginTop: 2, lineHeight: 16 },
+  playNowBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: RADIUS.full,
+  },
+  playNowText: { fontSize: 12, fontWeight: "800", color: "#FFFFFF" },
+  exploreStrip: { gap: 10, paddingRight: 8 },
+  exploreCard: {
+    width: 82,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  exploreIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 6,
+  },
+  exploreLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: COLORS.text,
+    textAlign: "center",
+    lineHeight: 14,
+  },
+  articleCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 10,
+  },
+  articleTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  catBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "#F3E8FF",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADIUS.sm,
+  },
+  catBadgeText: { fontSize: 10, fontWeight: "700", color: COLORS.primaryDark },
+  langBadge: { fontSize: 11, color: COLORS.textMuted, fontWeight: "600" },
+  articleTitle: { fontSize: 15, fontWeight: "800", color: COLORS.text },
+  articleSummary: { fontSize: 13, color: COLORS.textMuted, marginTop: 4, lineHeight: 18 },
+  readMoreRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 8,
+  },
+  readMoreText: { fontSize: 12, fontWeight: "700", color: COLORS.primary },
+  facilityCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 10,
+  },
+  facilityIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.full,
+    backgroundColor: "#F3E8FF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  facilityName: { fontSize: 15, fontWeight: "700", color: COLORS.text },
+  facilitySub: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  facilityMeta: { fontSize: 12, color: COLORS.textMuted, marginTop: 8 },
+  facilityPhone: { fontSize: 13, fontWeight: "700", color: COLORS.primary, marginTop: 6 },
+  emptyCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 24,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  emptyTitle: { fontSize: 15, fontWeight: "700", color: COLORS.text, marginTop: 10 },
+  emptySub: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    textAlign: "center",
+    marginTop: 4,
+  },
+  bottomBar: {
+    flexDirection: "row",
+    backgroundColor: "#FFFFFF",
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  bottomTab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  },
+  bottomTabText: { fontSize: 11, fontWeight: "600", color: COLORS.textMuted },
+  bottomTabTextActive: { color: COLORS.primary, fontWeight: "800" },
 
+  // Detail Modal
+  modalSafe: { flex: 1, backgroundColor: "#FAF8FC" },
+  detailHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+  },
+  circleNavBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  brandLogo: { width: 24, height: 24, borderRadius: 6 },
+  brandText: { fontSize: 16, fontWeight: "800", color: COLORS.primaryDark },
+  detailScroll: { padding: SPACING.md, paddingBottom: 32 },
+  detailHero: { alignItems: "center", marginBottom: 14 },
+  detailHeroCircle: {
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  detailTitle: { fontSize: 22, fontWeight: "800", color: COLORS.text, textAlign: "center" },
+  detailSubtitle: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    textAlign: "center",
+    marginTop: 4,
+    lineHeight: 19,
+    paddingHorizontal: 10,
+  },
+  subTabsRow: { gap: 8, paddingVertical: 4 },
+  subTab: {
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  subTabActive: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+  },
+  subTabText: { fontSize: 12.5, fontWeight: "700", color: COLORS.textMuted },
+  subTabTextActive: { fontSize: 12.5, fontWeight: "800", color: "#FFFFFF" },
+  itemCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  itemCardActive: {
+    borderColor: "#C084FC",
+    backgroundColor: "#FDFBFF",
+  },
+  itemHeaderRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  itemIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  itemTitle: { fontSize: 15, fontWeight: "800", color: COLORS.text },
+  itemShortDesc: { fontSize: 12, color: COLORS.textMuted, marginTop: 2, lineHeight: 16 },
+  itemExpandedBox: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#F3E8FF",
+  },
+  itemExpandedText: { fontSize: 13, color: COLORS.text, lineHeight: 19 },
+  listenInlineBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    alignSelf: "flex-start",
+    marginTop: 8,
+    backgroundColor: "#F3E8FF",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+  },
+  listenInlineText: { fontSize: 11.5, fontWeight: "700", color: COLORS.primaryDark },
+  rememberBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#F5F3FF",
+    borderRadius: 16,
+    padding: 14,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: "#E9D5FF",
+  },
+  rememberIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#FEF3C7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rememberTitle: { fontSize: 14, fontWeight: "800", color: COLORS.primaryDark },
+  rememberBody: { fontSize: 12.5, color: COLORS.textMuted, marginTop: 2, lineHeight: 18 },
+  detailPrimaryCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: RADIUS.full,
+    paddingVertical: 14,
+    marginTop: 16,
+  },
+  detailPrimaryCtaText: { fontSize: 14, fontWeight: "800", color: "#FFFFFF" },
+  detailSecondaryCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: RADIUS.full,
+    paddingVertical: 13,
+    marginTop: 10,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#DDD6FE",
+  },
+  detailSecondaryCtaText: { fontSize: 14, fontWeight: "800", color: COLORS.primaryDark },
+
+  // Article & Quiz Modals
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  modalHeaderTitle: { fontSize: 16, fontWeight: "800", color: COLORS.text },
+  modalTitle: { fontSize: 22, fontWeight: "800", color: COLORS.text, marginTop: 10 },
+  modalSummary: { fontSize: 14, color: COLORS.textMuted, marginTop: 6, lineHeight: 20 },
+  modalDivider: { height: 1, backgroundColor: COLORS.border, marginVertical: SPACING.md },
+  modalBody: { fontSize: 15, color: COLORS.text, lineHeight: 24 },
+  quizStep: { fontSize: 12, fontWeight: "700", color: COLORS.primary },
+  quizQ: { fontSize: 20, fontWeight: "800", color: COLORS.text, marginTop: 8 },
+  quizOption: {
+    backgroundColor: COLORS.card,
+    borderRadius: RADIUS.md,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  quizOptionText: { fontSize: 15, fontWeight: "600", color: COLORS.text },
+  quizDoneCard: { alignItems: "center", marginTop: 40 },
+  quizDoneTitle: { fontSize: 24, fontWeight: "800", color: COLORS.text, marginTop: 12 },
+  quizDoneScore: { fontSize: 16, color: COLORS.primary, fontWeight: "700", marginTop: 6 },
+});
