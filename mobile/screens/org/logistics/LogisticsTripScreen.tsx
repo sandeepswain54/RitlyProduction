@@ -3,6 +3,7 @@ import { Alert, RefreshControl,  ScrollView, StyleSheet, Text, TextInput, Toucha
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { Card, EmptyState, PrimaryButton, StatusBadge } from "../../../components/UiComponents";
+import { InlineBatchQrButton } from "../../../components/InlineBatchQrButton";
 import { supabase } from "../../../services/supabase";
 import type { OrgMobileDataState } from "../../../hooks/useOrgMobileData";
 
@@ -45,7 +46,12 @@ export function LogisticsTripScreen({
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <Text style={styles.title}>Assigned Trips & Tracking</Text>
-        <Text style={styles.sub}>Update pickup, transit & destination arrival</Text>
+        <Text style={styles.sub}>Scan Batch QR at pickup, update transit & destination arrival</Text>
+
+        <InlineBatchQrButton
+          label="Scan Batch QR at Pickup"
+          onVerified={() => {}}
+        />
 
         {data.trips.length === 0 ? (
           <EmptyState title="No trips assigned" subtitle="Trips assigned to your fleet will appear here." />
