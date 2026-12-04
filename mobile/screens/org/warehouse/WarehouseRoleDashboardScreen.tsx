@@ -65,9 +65,16 @@ export function WarehouseRoleDashboardScreen({
         </View>
 
         <GradientBanner
-          title={`My Tasks (${pendingPicks.length + data.tasks.length})`}
+          title={`My Tasks (${pendingPicks.length + data.tasks.filter((t) => t.status !== "Completed").length})`}
           subtitle="Receive, store, pick, pack & dispatch supplies"
-          onPress={() => navigation.navigate(role === "Receiving Operator" ? "WarehouseReceiveGoods" : "Tasks")}
+          onPress={() => {
+            const firstTask = data.tasks.find((t) => t.status !== "Completed");
+            if (role === "Receiving Operator") {
+              navigation.navigate("WarehouseReceiveGoods", firstTask ? { task: firstTask } : undefined);
+            } else {
+              navigation.navigate("Tasks");
+            }
+          }}
         />
 
         <View style={styles.grid}>
@@ -87,6 +94,35 @@ export function WarehouseRoleDashboardScreen({
           <StatTile label="Allocated" value={allocStock.toLocaleString()} icon="send-outline" tint={COLORS.info} bg={COLORS.infoSoft} />
           <StatTile label="GRNs Logged" value={data.receipts.length} icon="document-text-outline" tint={COLORS.accent} bg={COLORS.accentSoft} />
         </View>
+
+        {data.tasks.filter((t) => t.status !== "Completed").length > 0 && (
+          <View style={{ marginBottom: 14 }}>
+            <Text style={styles.sectionTitle}>Assigned Receiving Tasks</Text>
+            <View style={{ gap: 8 }}>
+              {data.tasks
+                .filter((t) => t.status !== "Completed")
+                .slice(0, 4)
+                .map((t) => (
+                  <TouchableOpacity
+                    key={t.id}
+                    activeOpacity={0.86}
+                    onPress={() => navigation.navigate("WarehouseReceiveGoods", { task: t })}
+                  >
+                    <Card>
+                      <View style={styles.rowBetween}>
+                        <Text style={styles.code}>{t.reference_no || t.task_code}</Text>
+                        <StatusBadge label={t.status} />
+                      </View>
+                      <Text style={styles.itemTitle}>{t.title}</Text>
+                      <Text style={styles.itemMeta}>
+                        Qty: {t.target_qty} • Tap to Scan QR & Confirm Receipt
+                      </Text>
+                    </Card>
+                  </TouchableOpacity>
+                ))}
+            </View>
+          </View>
+        )}
 
         <Text style={styles.sectionTitle}>Recent Warehouse Batches</Text>
         {data.warehouseStock.length === 0 ? (

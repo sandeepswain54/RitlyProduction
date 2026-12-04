@@ -58,6 +58,11 @@ export function WarehouseInwardModule({
     [data.purchaseOrders]
   );
 
+  const incomingDispatches = useMemo(
+    () => data.shipments.filter((s) => s.status !== "Delivered"),
+    [data.shipments]
+  );
+
   const filteredStock = useMemo(() => {
     return myStock.filter((w) => {
       const q = search.trim().toLowerCase();
@@ -97,7 +102,7 @@ export function WarehouseInwardModule({
         <div className="flex flex-wrap gap-2">
           {[
             { id: "all", label: "Inward Receipts" },
-            { id: "pending", label: `Pending Incoming POs (${pendingPOs.length})` },
+            { id: "pending", label: `Pending Incoming (${incomingDispatches.length + pendingPOs.length})` },
             { id: "verified", label: `Verified Receipts (${myStock.length})` },
           ].map((t) => (
             <button
@@ -136,8 +141,10 @@ export function WarehouseInwardModule({
           <p className="mt-1 text-[22px] font-extrabold">{totalQty.toLocaleString("en-IN")}</p>
         </div>
         <div className="rounded-2xl border border-[#FCDCE7] bg-[#FFF0F5] p-4">
-          <p className="text-[11.5px] text-[#5E5272]">Pending Incoming POs</p>
-          <p className="mt-1 text-[22px] font-extrabold text-[#D97706]">{pendingPOs.length}</p>
+          <p className="text-[11.5px] text-[#5E5272]">Pending Incoming</p>
+          <p className="mt-1 text-[22px] font-extrabold text-[#D97706]">
+            {incomingDispatches.length + pendingPOs.length}
+          </p>
         </div>
         <div className="rounded-2xl border border-[#D5F2DF] bg-[#ECF9F0] p-4">
           <p className="text-[11.5px] text-[#5E5272]">Verified</p>
@@ -149,7 +156,7 @@ export function WarehouseInwardModule({
         <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[15px] font-bold text-[#1E1633]">
-              Incoming Purchase Orders Awaiting Receipt ({pendingPOs.length})
+              Incoming Company Dispatches ({incomingDispatches.length}) & POs ({pendingPOs.length})
             </h3>
             {receivingStaff.length > 0 && (
               <div className="flex items-center gap-2 text-[12px]">
@@ -186,6 +193,55 @@ export function WarehouseInwardModule({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F4EEF9]">
+                {incomingDispatches.map((s) => (
+                  <tr key={`shp-${s.id}`} className="bg-[#FCF9FF]">
+                    <td className="py-2.5 pr-3 font-bold text-[#7E22CE]">
+                      {s.shipment_no}
+                      <span className="ml-1.5 rounded-full bg-[#F3E8FF] px-2 py-0.5 text-[10px] font-bold">
+                        Dispatched
+                      </span>
+                    </td>
+                    <td className="py-2.5 pr-3">{s.origin_name}</td>
+                    <td className="py-2.5 pr-3">{s.product_name}</td>
+                    <td className="py-2.5 pr-3">{s.quantity.toLocaleString("en-IN")}</td>
+                    <td className="py-2.5 pr-3 font-semibold text-[#15803D]">{s.status}</td>
+                    <td className="py-2.5 text-right">
+                      {runOp && receivingStaff.length > 0 ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            const targetId = selectedReceiverId || receivingStaff[0]?.id;
+                            const emp = receivingStaff.find((e) => e.id === targetId);
+                            if (!targetId) return;
+                            setBusy(true);
+                            try {
+                              await runOp("create_task", {
+                                assigned_to_employee_id: targetId,
+                                task_type: "Goods Receiving",
+                                title: `Receive ${s.product_name} (${s.shipment_no})`,
+                                reference_no: s.shipment_no,
+                                location: org.org_name,
+                                target_qty: s.quantity,
+                                instructions: `Scan batch QR for shipment ${s.shipment_no} from ${s.origin_name} and confirm GRN.`,
+                              });
+                              setAssignMsg(
+                                `Assigned ${s.shipment_no} to ${emp?.full_name || "Receiving Operator"} (sent to Mobile)!`
+                              );
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                          className="rounded-lg bg-[#7E22CE] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#6B21A8]"
+                        >
+                          Assign to Mobile
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-[#7C718D]">Add Receiving Operator first</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
                 {pendingPOs.map((po) => (
                   <tr key={po.id}>
                     <td className="py-2.5 pr-3 font-bold text-[#5A155D]">{po.po_number}</td>

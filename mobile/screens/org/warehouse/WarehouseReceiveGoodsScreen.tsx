@@ -12,21 +12,26 @@ import { uploadEvidencePhoto } from "../../../services/storage";
 import { generateCode } from "../../../utils/format";
 
 export function WarehouseReceiveGoodsScreen({
+  route,
   navigation,
   reload,
 }: {
+  route?: any;
   navigation: any;
   reload: () => Promise<void>;
 }) {
   const { orgEmployee } = useAuth();
-  const [poNo, setPoNo] = useState("PO-2026-045");
-  const [supplier, setSupplier] = useState("ABC Hygiene Pvt. Ltd.");
-  const [product, setProduct] = useState("Sanitary Pads (Regular)");
+  const task = route?.params?.task ?? null;
+  const [poNo, setPoNo] = useState(task?.reference_no || "PO-2026-045");
+  const [supplier, setSupplier] = useState("Company / Manufacturer");
+  const [product, setProduct] = useState(
+    task?.title?.replace(/^Receive\s+/i, "").replace(/\s*\([^)]*\)$/, "") || "Sanitary Pads (Regular)"
+  );
   const [batchNo, setBatchNo] = useState(() => generateCode("WH"));
   const [mfgDate, setMfgDate] = useState(new Date().toISOString().slice(0, 10));
   const [expiryDate, setExpiryDate] = useState("2028-12-01");
-  const [expectedQty, setExpectedQty] = useState("5000");
-  const [receivedQty, setReceivedQty] = useState("5000");
+  const [expectedQty, setExpectedQty] = useState(String(task?.target_qty || 5000));
+  const [receivedQty, setReceivedQty] = useState(String(task?.target_qty || 5000));
   const [damagedQty, setDamagedQty] = useState("0");
   const [location, setLocation] = useState("Zone A / Rack A-02");
   const [remarks, setRemarks] = useState("");
@@ -70,6 +75,43 @@ export function WarehouseReceiveGoodsScreen({
         p_remarks: remarks.trim(),
       });
       if (error) throw new Error(error.message);
+
+      const expQ = Number(expectedQty) || 0;
+      const recQ = Number(receivedQty) || 0;
+      const discQ = Math.max(0, expQ - recQ);
+
+      await supabase.rpc("record_batch_qr_action", {
+        p_qr_token: batchNo.trim(),
+        p_event_type: "WAREHOUSE_RECEIVED",
+        p_org_id: orgEmployee.org_id,
+        p_org_name: orgEmployee.assigned_location || "Warehouse",
+        p_org_type: "warehouse",
+        p_actor_id: orgEmployee.id,
+        p_actor_name: orgEmployee.full_name,
+        p_actor_role: orgEmployee.role,
+        p_location: location.trim(),
+        p_district: orgEmployee.district || "",
+        p_quantity: recQ,
+        p_discrepancy_qty: discQ,
+        p_reference_code: (data as any)?.grn_no || poNo.trim(),
+        p_notes: remarks.trim() || `Received at ${location.trim()}`,
+      });
+
+      if (task?.id) {
+        await supabase
+          .from("org_operational_tasks")
+          .update({ status: "Completed" })
+          .eq("id", task.id);
+      }
+
+      await supabase.from("notifications").insert({
+        recipient_role: "Logistic Partner",
+        title: `Warehouse Receipt Confirmed: ${(data as any)?.grn_no || batchNo.trim()}`,
+        message: `${recQ} ${product.trim()} received (${discQ > 0 ? `${discQ} discrepancy` : "full qty"}). Ready for dispatch/delivery.`,
+        target_tab: "shipments",
+        actor_name: orgEmployee.full_name,
+      });
+
       await reload();
       setGrnNo((data as any)?.grn_no || "GRN-Confirmed");
     } catch (err: any) {
