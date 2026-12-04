@@ -320,6 +320,29 @@ export async function POST(request: Request) {
             details: `Produced ${qty} packets (${qty * packSize} units) at ${batch.unit_location}`,
             performed_by: session.email,
           }),
+          supabase.from("batch_journey_events").insert({
+            batch_id: batch.id,
+            batch_no: batch.batch_no,
+            qr_token: batch.qr_token || "",
+            event_type: "BATCH_CREATED",
+            org_id: companyId,
+            org_name: "Manufacturer",
+            org_type: "Company / Manufacturer",
+            actor_name: session.email,
+            actor_role: "Company Admin",
+            location: batch.unit_location,
+            quantity: qty,
+            reference_code: payload.po_number || "",
+            notes: `Batch created (${qty} pkts)`,
+          }),
+          supabase.from("notifications").insert({
+            recipient_org_id: companyId,
+            recipient_role: "QC Inspector",
+            title: `New Batch Ready for QC: ${batch.batch_no}`,
+            message: `${qty.toLocaleString("en-IN")} pkts of ${batch.product_name} awaiting QR quality scan.`,
+            target_tab: "qc",
+            actor_name: session.email,
+          }),
           supabase.from("stock_movements").insert({
             company_id: companyId,
             product_id: batch.product_id,
@@ -575,7 +598,53 @@ export async function POST(request: Request) {
             details: `Dispatched ${dispatchQty} packets via ${shipment_no} for ${payload.po_number}`,
             performed_by: session.email,
           }),
+          supabase.from("batch_journey_events").insert({
+            batch_id: batch.id,
+            batch_no: batch.batch_no,
+            qr_token: batch.qr_token || "",
+            event_type: "DISPATCH_CREATED",
+            org_id: companyId,
+            org_name: payload.origin_name || "Manufacturer",
+            org_type: "Company / Manufacturer",
+            actor_name: session.email,
+            actor_role: "Company Admin",
+            location: payload.destination_name || "",
+            quantity: dispatchQty,
+            reference_code: shipment_no,
+            notes: `Dispatched for ${payload.po_number || "Order"}`,
+          }),
         ]);
+
+        // Notify mobile Dispatch Staff
+        const { data: dispStaff } = await supabase
+          .from("company_employees")
+          .select("id, full_name")
+          .eq("company_id", companyId)
+          .eq("role", "Dispatch Staff")
+          .eq("is_active", true)
+          .limit(1)
+          .maybeSingle();
+
+        if (dispStaff) {
+          await supabase.from("dispatch_assignments").insert({
+            assignment_code: `DSP-${Date.now().toString().slice(-6)}`,
+            company_id: companyId,
+            assigned_to_employee_id: dispStaff.id,
+            assigned_to_name: dispStaff.full_name,
+            order_id: payload.po_id || null,
+            po_number: payload.po_number || "",
+            buyer_name: payload.destination_name || "Warehouse",
+            product_name: batch.product_name,
+            requested_qty: dispatchQty,
+            batch_id: batch.id,
+            batch_no: batch.batch_no,
+            vehicle_no: payload.vehicle_no || "",
+            driver_name: payload.driver_name || "",
+            shipment_id: shipment.id,
+            shipment_no,
+            status: "Assigned",
+          });
+        }
 
         if (payload.po_id) {
           const { data: po } = await supabase
@@ -597,6 +666,14 @@ export async function POST(request: Request) {
         }
 
         await emitNotifications(supabase, [
+          {
+            recipient_org_id: companyId,
+            recipient_role: "Dispatch Staff",
+            title: `Dispatch Ready to Scan: ${shipment_no}`,
+            message: `Confirm dispatch QR for ${dispatchQty} ${batch.product_name} (Batch ${batch.batch_no}).`,
+            target_tab: "dispatch",
+            actor_name: session.email,
+          },
           {
             recipient_org_id: payload.logistics_org_id || null,
             recipient_role: "Logistic Partner",

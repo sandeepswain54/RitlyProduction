@@ -359,7 +359,13 @@ export function WarehouseDashboard({
       )}
 
       {activeTab === "inward" && (
-        <WarehouseInwardModule org={org} data={data} runAction={runAction} />
+        <WarehouseInwardModule
+          org={org}
+          data={data}
+          runAction={runAction}
+          ops={ops}
+          runOp={runOp}
+        />
       )}
 
       {activeTab === "inventory" && (

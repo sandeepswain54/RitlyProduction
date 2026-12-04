@@ -50,6 +50,15 @@ export function OrdersContractsModule({
   const [cPrice, setCPrice] = useState("20");
   const [cDocUrl, setCDocUrl] = useState("");
 
+  // Create Batch from PO Modal
+  const [batchForPo, setBatchForPo] = useState<CompanyPortalData["orders"][number] | null>(null);
+  const [poBatchNo, setPoBatchNo] = useState("");
+  const [poMfgDate, setPoMfgDate] = useState(new Date().toISOString().slice(0, 10));
+  const [poExpDate, setPoExpDate] = useState("2028-12-31");
+  const [poBatchQty, setPoBatchQty] = useState("");
+  const [poUnitLoc, setPoUnitLoc] = useState("Main Plant");
+  const [poBatchMsg, setPoBatchMsg] = useState("");
+
   const totalOrderValue = data.orders.reduce((s, o) => s + Number(o.order_value || 0), 0);
   const completedOrders = data.orders.filter((o) => ["Completed", "Delivered"].includes(o.status)).length;
   const inProgressOrders = data.orders.filter((o) => ["In Progress", "In Production", "In Transit"].includes(o.status)).length;
@@ -200,6 +209,12 @@ export function OrdersContractsModule({
         </div>
       </div>
 
+      {poBatchMsg && (
+        <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-2.5 text-[12.5px] font-semibold text-[#15803D]">
+          {poBatchMsg}
+        </div>
+      )}
+
       {/* ORDERS TABLE */}
       {subTab === "orders" && (
         <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5">
@@ -291,6 +306,22 @@ export function OrdersContractsModule({
                             <XCircle className="h-3 w-3" /> Reject
                           </button>
                         </>
+                      )}
+                      {(o.status === "New" || o.status === "In Progress") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBatchForPo(o);
+                            setPoBatchNo(
+                              `B-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`
+                            );
+                            setPoBatchQty(String(o.quantity));
+                            setPoBatchMsg("");
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#F3E8FF] px-2.5 py-1 text-[11px] font-bold text-[#7E22CE] hover:bg-[#E9D5FF]"
+                        >
+                          <Plus className="h-3 w-3" /> Create Batch
+                        </button>
                       )}
                     </td>
                   </tr>
@@ -448,6 +479,107 @@ export function OrdersContractsModule({
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setShowContractModal(false)} className="rounded-xl border border-[#DFD2EC] px-4 py-2 text-[12.5px] font-semibold">Cancel</button>
               <button type="submit" disabled={busy} className="rounded-xl bg-[#7E22CE] px-5 py-2 text-[12.5px] font-semibold text-white">Save Contract</button>
+            </div>
+          </form>
+        </div>
+      )}
+      {batchForPo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              try {
+                await runAction("register_batch", {
+                  batch_no: poBatchNo.trim(),
+                  product_name: batchForPo.product_name,
+                  quantity: Number(poBatchQty),
+                  mfg_date: poMfgDate,
+                  expiry_date: poExpDate,
+                  unit_location: poUnitLoc,
+                  po_number: batchForPo.po_number,
+                  quality_status: "Under Testing",
+                  remarks: `Created for ${batchForPo.po_number} (${batchForPo.buyer_name})`,
+                });
+                if (batchForPo.status === "New") {
+                  await runAction("update_order_status", {
+                    id: batchForPo.id,
+                    status: "In Progress",
+                  });
+                }
+                setPoBatchMsg(
+                  `Batch ${poBatchNo.trim()} created for ${batchForPo.po_number} and sent to Mobile QC Inspector!`
+                );
+                setBatchForPo(null);
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between border-b border-[#EFE7F5] pb-3">
+              <h3 className="text-[16px] font-extrabold text-[#1E1633]">
+                Create Batch for {batchForPo.po_number}
+              </h3>
+              <button type="button" onClick={() => setBatchForPo(null)}>
+                <X className="h-5 w-5 text-[#6E6182]" />
+              </button>
+            </div>
+            <p className="text-[12px] text-[#6E6182]">
+              Product: <strong>{batchForPo.product_name}</strong> • Buyer: {batchForPo.buyer_name}
+            </p>
+            <input
+              required
+              value={poBatchNo}
+              onChange={(e) => setPoBatchNo(e.target.value)}
+              placeholder="Batch Number"
+              className="h-10 w-full rounded-xl border border-[#E2D6EE] px-3 text-[13px]"
+            />
+            <input
+              required
+              type="number"
+              value={poBatchQty}
+              onChange={(e) => setPoBatchQty(e.target.value)}
+              placeholder="Batch Quantity (Packets)"
+              className="h-10 w-full rounded-xl border border-[#E2D6EE] px-3 text-[13px]"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                required
+                type="date"
+                value={poMfgDate}
+                onChange={(e) => setPoMfgDate(e.target.value)}
+                className="h-10 rounded-xl border border-[#E2D6EE] px-3 text-[12.5px]"
+              />
+              <input
+                required
+                type="date"
+                value={poExpDate}
+                onChange={(e) => setPoExpDate(e.target.value)}
+                className="h-10 rounded-xl border border-[#E2D6EE] px-3 text-[12.5px]"
+              />
+            </div>
+            <input
+              value={poUnitLoc}
+              onChange={(e) => setPoUnitLoc(e.target.value)}
+              placeholder="Manufacturing Unit"
+              className="h-10 w-full rounded-xl border border-[#E2D6EE] px-3 text-[13px]"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setBatchForPo(null)}
+                className="rounded-xl border border-[#E2D6EE] px-4 py-2 text-[12.5px] font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-xl bg-[#7E22CE] px-5 py-2 text-[12.5px] font-semibold text-white"
+              >
+                {busy ? "Creating..." : "Create Batch & Notify QC"}
+              </button>
             </div>
           </form>
         </div>

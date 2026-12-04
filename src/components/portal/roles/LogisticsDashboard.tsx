@@ -46,6 +46,17 @@ export function LogisticsDashboard({
   const [vehicleNo, setVehicleNo] = useState("OD-02-LP-2026");
   const [driverName, setDriverName] = useState("Ramesh Swain");
   const [routeZone, setRouteZone] = useState("Bhubaneswar - Cuttack");
+  const [selectedDriverId, setSelectedDriverId] = useState("");
+  const [selectedVehicleNo, setSelectedVehicleNo] = useState("");
+  const [assignTripMsg, setAssignTripMsg] = useState("");
+
+  const availableDrivers = useMemo(
+    () =>
+      ops.employees.filter(
+        (e) => e.is_active && (e.role === "Driver" || e.role === "Delivery Agent")
+      ),
+    [ops.employees]
+  );
 
   const myShipments = useMemo(
     () =>
@@ -266,10 +277,44 @@ export function LogisticsDashboard({
             </div>
           )}
 
-          <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5">
-            <h3 className="mb-3 text-[15.5px] font-bold text-[#1E1633]">
-              All Shipments & Proof of Delivery
-            </h3>
+          <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[15.5px] font-bold text-[#1E1633]">
+                All Shipments & Proof of Delivery
+              </h3>
+              {availableDrivers.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                  <select
+                    value={selectedDriverId || availableDrivers[0]?.id || ""}
+                    onChange={(e) => setSelectedDriverId(e.target.value)}
+                    className="h-8 rounded-xl border border-[#E2D6EE] px-2.5 text-[12px]"
+                  >
+                    {availableDrivers.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.full_name} ({d.role})
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={selectedVehicleNo || myFleet[0]?.vehicle_no || ""}
+                    onChange={(e) => setSelectedVehicleNo(e.target.value)}
+                    className="h-8 rounded-xl border border-[#E2D6EE] px-2.5 text-[12px]"
+                  >
+                    {myFleet.length === 0 && <option value="OD-02-LP-2026">Default Vehicle</option>}
+                    {myFleet.map((v) => (
+                      <option key={v.id} value={v.vehicle_no}>
+                        {v.vehicle_no}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+            {assignTripMsg && (
+              <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[12px] font-semibold text-[#15803D]">
+                {assignTripMsg}
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
@@ -292,20 +337,54 @@ export function LogisticsDashboard({
                       <td className="py-3 pr-3 text-[#6E6182]">{s.pod_note || "Pending"}</td>
                       <td className="py-3 text-right space-x-1.5">
                         {s.status !== "Delivered" && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() =>
-                              handleUpdateShipment(
-                                s.id,
-                                "Delivered",
-                                `e-POD verified at ${s.destination_name}`
-                              )
-                            }
-                            className="rounded-lg bg-[#16A34A] px-2.5 py-1 text-[11px] font-semibold text-white"
-                          >
-                            Confirm Delivery
-                          </button>
+                          <>
+                            {availableDrivers.length > 0 && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={async () => {
+                                  const dId = selectedDriverId || availableDrivers[0]?.id;
+                                  const vNo = selectedVehicleNo || myFleet[0]?.vehicle_no || "OD-02-LP-2026";
+                                  const drv = availableDrivers.find((d) => d.id === dId);
+                                  if (!dId) return;
+                                  setBusy(true);
+                                  try {
+                                    await runOp("create_trip", {
+                                      driver_employee_id: dId,
+                                      dispatch_no: s.shipment_no,
+                                      pickup_warehouse: s.origin_name,
+                                      destination_name: s.destination_name,
+                                      product_name: s.product_name,
+                                      quantity: s.quantity,
+                                      vehicle_no: vNo,
+                                    });
+                                    setAssignTripMsg(
+                                      `Assigned ${s.shipment_no} to ${drv?.full_name || "Driver"} (${vNo}) — synced to Mobile!`
+                                    );
+                                  } finally {
+                                    setBusy(false);
+                                  }
+                                }}
+                                className="rounded-lg bg-[#F3E8FF] px-2.5 py-1 text-[11px] font-semibold text-[#7E22CE]"
+                              >
+                                Assign Driver
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                handleUpdateShipment(
+                                  s.id,
+                                  "Delivered",
+                                  `e-POD verified at ${s.destination_name}`
+                                )
+                              }
+                              className="rounded-lg bg-[#16A34A] px-2.5 py-1 text-[11px] font-semibold text-white"
+                            >
+                              Confirm Delivery
+                            </button>
+                          </>
                         )}
                       </td>
                     </tr>

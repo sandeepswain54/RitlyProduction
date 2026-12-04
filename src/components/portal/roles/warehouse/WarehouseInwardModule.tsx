@@ -4,23 +4,38 @@ import React, { useMemo, useState } from "react";
 import { ArrowDownToLine, CheckCircle2, Plus, Search, X } from "lucide-react";
 import type { OrganizationRecord } from "@/types/organization";
 import type { SupplyChainState } from "@/hooks/useSupplyChainData";
+import type { OrgOperationsState } from "@/hooks/useOrgOperations";
 
 interface WarehouseInwardModuleProps {
   org: OrganizationRecord;
   data: SupplyChainState;
   runAction: (action: string, payload: Record<string, unknown>) => Promise<unknown>;
+  ops?: OrgOperationsState;
+  runOp?: (action: string, payload: Record<string, unknown>) => Promise<unknown>;
 }
 
 export function WarehouseInwardModule({
   org,
   data,
   runAction,
+  ops,
+  runOp,
 }: WarehouseInwardModuleProps) {
   const [subTab, setSubTab] = useState<"all" | "pending" | "verified">("all");
   const [productFilter, setProductFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [showGrnModal, setShowGrnModal] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [selectedReceiverId, setSelectedReceiverId] = useState("");
+  const [assignMsg, setAssignMsg] = useState("");
+
+  const receivingStaff = useMemo(
+    () =>
+      (ops?.employees ?? []).filter(
+        (e) => e.is_active && (e.role === "Receiving Operator" || e.role === "Inventory Operator")
+      ),
+    [ops?.employees]
+  );
 
   const [batchNo, setBatchNo] = useState("GRN-2026-001");
   const [productName, setProductName] = useState("Sanitary Pads");
@@ -131,10 +146,33 @@ export function WarehouseInwardModule({
       </div>
 
       {subTab === "pending" ? (
-        <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5">
-          <h3 className="mb-3 text-[15px] font-bold text-[#1E1633]">
-            Incoming Purchase Orders Awaiting Receipt ({pendingPOs.length})
-          </h3>
+        <div className="rounded-2xl border border-[#EFE9F5] bg-white p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[15px] font-bold text-[#1E1633]">
+              Incoming Purchase Orders Awaiting Receipt ({pendingPOs.length})
+            </h3>
+            {receivingStaff.length > 0 && (
+              <div className="flex items-center gap-2 text-[12px]">
+                <span className="font-semibold text-[#6E6182]">Assign to:</span>
+                <select
+                  value={selectedReceiverId || receivingStaff[0]?.id || ""}
+                  onChange={(e) => setSelectedReceiverId(e.target.value)}
+                  className="h-8 rounded-xl border border-[#E2D6EE] px-2.5 text-[12px]"
+                >
+                  {receivingStaff.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.full_name} ({emp.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+          {assignMsg && (
+            <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[12px] font-semibold text-[#15803D]">
+              {assignMsg}
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
@@ -143,7 +181,8 @@ export function WarehouseInwardModule({
                   <th className="py-2 pr-3">Manufacturer</th>
                   <th className="py-2 pr-3">Product</th>
                   <th className="py-2 pr-3">Quantity</th>
-                  <th className="py-2">Status</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2 text-right">Assign Receiving Operator</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F4EEF9]">
@@ -153,7 +192,42 @@ export function WarehouseInwardModule({
                     <td className="py-2.5 pr-3">{po.manufacturer_name}</td>
                     <td className="py-2.5 pr-3">{po.product_name}</td>
                     <td className="py-2.5 pr-3">{po.quantity.toLocaleString("en-IN")}</td>
-                    <td className="py-2.5 font-semibold text-[#7E22CE]">{po.status}</td>
+                    <td className="py-2.5 pr-3 font-semibold text-[#7E22CE]">{po.status}</td>
+                    <td className="py-2.5 text-right">
+                      {runOp && receivingStaff.length > 0 ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            const targetId = selectedReceiverId || receivingStaff[0]?.id;
+                            const emp = receivingStaff.find((e) => e.id === targetId);
+                            if (!targetId) return;
+                            setBusy(true);
+                            try {
+                              await runOp("create_task", {
+                                assigned_to_employee_id: targetId,
+                                task_type: "Goods Receiving",
+                                title: `Receive ${po.product_name} (${po.po_number})`,
+                                reference_no: po.po_number,
+                                location: org.org_name,
+                                target_qty: po.quantity,
+                                instructions: `Scan batch QR for ${po.po_number} from ${po.manufacturer_name} and confirm GRN.`,
+                              });
+                              setAssignMsg(
+                                `Assigned ${po.po_number} to ${emp?.full_name || "Receiving Operator"} (synced to mobile)!`
+                              );
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                          className="rounded-lg bg-[#7E22CE] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#6B21A8]"
+                        >
+                          Assign to Mobile
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-[#7C718D]">Add Receiving Operator first</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
