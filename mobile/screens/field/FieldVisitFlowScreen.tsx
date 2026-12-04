@@ -15,6 +15,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
 import { Card, PrimaryButton } from "../../components/UiComponents";
+import { InlineBatchQrButton } from "../../components/InlineBatchQrButton";
 import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../services/supabase";
 import { uploadEvidencePhoto } from "../../services/storage";
@@ -173,6 +174,13 @@ export function FieldVisitFlowScreen({
           <Text style={styles.headerTitle}>Field Visit Report</Text>
           <View style={{ width: 36 }} />
         </View>
+
+        <InlineBatchQrButton
+          label="Scan Batch QR at Site (Verify Stock)"
+          onVerified={(b) => {
+            setAvailableQty(String(b.available_qty || b.quantity));
+          }}
+        />
 
         {task && (
           <Card style={styles.instBanner}>

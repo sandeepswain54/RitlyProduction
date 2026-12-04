@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { useAuth } from "../../../contexts/AuthContext";
 import { Card, EmptyState, PrimaryButton, StatusBadge } from "../../../components/UiComponents";
+import { InlineBatchQrButton } from "../../../components/InlineBatchQrButton";
 import { supabase } from "../../../services/supabase";
 import { makeIdempotencyKey } from "../../../services/offlineQueue";
 import type { OrgMobileDataState } from "../../../hooks/useOrgMobileData";
@@ -288,6 +289,16 @@ export function PharmacistStorekeeperOpsScreen({
         {tab === "receive" && (
           <Card>
             <Text style={styles.heading}>Receive Supplies & GRN Verification</Text>
+            <InlineBatchQrButton
+              label="Scan Incoming Batch QR (Auto-Fill)"
+              onVerified={(b) => {
+                setRecProduct(b.product_name);
+                setRecBatch(b.batch_no);
+                if (b.expiry_date) setRecExpiry(b.expiry_date);
+                setExpectedQty(String(b.available_qty || b.quantity));
+                setReceivedQty(String(b.available_qty || b.quantity));
+              }}
+            />
             {data.shipments.length > 0 && (
               <>
                 <Text style={styles.label}>Quick Fill from Incoming Shipment</Text>

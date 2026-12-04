@@ -14,6 +14,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { Card, PrimaryButton } from "../../../components/UiComponents";
+import { InlineBatchQrButton } from "../../../components/InlineBatchQrButton";
 import { useAuth } from "../../../contexts/AuthContext";
 import { supabase } from "../../../services/supabase";
 import { uploadEvidencePhoto } from "../../../services/storage";
@@ -183,6 +184,11 @@ export function QcInspectionFlowScreen({
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container}>
+        <InlineBatchQrButton
+          expectedBatchNo={batch?.batch_no}
+          label="Scan Batch QR to Verify Before QC"
+          onVerified={() => {}}
+        />
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={20} color={COLORS.text} />

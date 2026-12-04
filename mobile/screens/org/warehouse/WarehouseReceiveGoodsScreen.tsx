@@ -5,6 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { Card, PrimaryButton } from "../../../components/UiComponents";
+import { InlineBatchQrButton } from "../../../components/InlineBatchQrButton";
 import { useAuth } from "../../../contexts/AuthContext";
 import { supabase } from "../../../services/supabase";
 import { uploadEvidencePhoto } from "../../../services/storage";
@@ -105,6 +106,16 @@ export function WarehouseReceiveGoodsScreen({
         </View>
 
         <Card style={{ gap: 11 }}>
+          <InlineBatchQrButton
+            label="Scan Incoming Batch QR (Auto-Fill)"
+            onVerified={(b) => {
+              setProduct(b.product_name);
+              setBatchNo(b.batch_no);
+              if (b.expiry_date) setExpiryDate(b.expiry_date);
+              setExpectedQty(String(b.available_qty || b.quantity));
+              setReceivedQty(String(b.available_qty || b.quantity));
+            }}
+          />
           <Text style={styles.label}>PO / Shipment Number</Text>
           <TextInput value={poNo} onChangeText={setPoNo} style={styles.input} />
           <Text style={styles.label}>Supplier / From</Text>

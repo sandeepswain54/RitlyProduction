@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { useAuth } from "../../../contexts/AuthContext";
 import { Card, PrimaryButton, StatusBadge } from "../../../components/UiComponents";
+import { InlineBatchQrButton } from "../../../components/InlineBatchQrButton";
 import { supabase } from "../../../services/supabase";
 import { uploadEvidencePhoto } from "../../../services/storage";
 import { enqueueOfflineAction, makeIdempotencyKey } from "../../../services/offlineQueue";
@@ -267,6 +268,13 @@ export function NgoFieldWorkerOpsScreen({
         {tab === "distribute" && (
           <Card>
             <Text style={styles.heading}>Community Distribution</Text>
+            <InlineBatchQrButton
+              label="Scan Batch QR to Verify Stock"
+              onVerified={(b) => {
+                setProductName(b.product_name);
+                setBatchNo(b.batch_no);
+              }}
+            />
             <Text style={styles.label}>Product *</Text>
             <TextInput value={productName} onChangeText={setProductName} style={styles.input} />
             <Text style={styles.label}>Batch Number</Text>

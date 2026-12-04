@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { Card, PrimaryButton } from "../../../components/UiComponents";
+import { InlineBatchQrButton } from "../../../components/InlineBatchQrButton";
 import { useAuth } from "../../../contexts/AuthContext";
 import { supabase } from "../../../services/supabase";
 
@@ -80,6 +81,14 @@ export function InstitutionReceiveSupplyScreen({
         </View>
 
         <Card style={{ gap: 12 }}>
+          <InlineBatchQrButton
+            label="Scan Batch QR to Verify Receipt"
+            onVerified={(b) => {
+              setProduct(b.product_name);
+              setBatchNo(b.batch_no);
+              setQty(String(b.available_qty || b.quantity));
+            }}
+          />
           <Text style={styles.label}>Shipment / Dispatch No</Text>
           <TextInput value={shipmentNo} onChangeText={setShipmentNo} style={styles.input} />
 

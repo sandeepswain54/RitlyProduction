@@ -15,6 +15,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
 import { Card, PrimaryButton } from "../../components/UiComponents";
+import { InlineBatchQrButton } from "../../components/InlineBatchQrButton";
 import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../services/supabase";
 import { uploadEvidencePhoto } from "../../services/storage";
@@ -172,6 +173,13 @@ export function InspectionFlowScreen({
           <Text style={styles.headerTitle}>Institution Inspection</Text>
           <View style={{ width: 36 }} />
         </View>
+
+        <InlineBatchQrButton
+          label="Scan Batch QR to Verify Stock & Expiry"
+          onVerified={(b) => {
+            setVerifiedStock(String(b.available_qty || b.quantity));
+          }}
+        />
 
         <View style={styles.stepper}>
           {[

@@ -5,6 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { Card, PrimaryButton } from "../../../components/UiComponents";
+import { InlineBatchQrButton } from "../../../components/InlineBatchQrButton";
 import { useAuth } from "../../../contexts/AuthContext";
 import { supabase } from "../../../services/supabase";
 import { uploadEvidencePhoto } from "../../../services/storage";
@@ -112,6 +113,14 @@ export function LogisticsDeliveryConfirmScreen({
         </View>
 
         <Card style={{ gap: 11 }}>
+          <InlineBatchQrButton
+            expectedBatchNo={batchNo || undefined}
+            label="Scan Batch QR at Delivery"
+            onVerified={(b) => {
+              setProduct(b.product_name);
+              setBatchNo(b.batch_no);
+            }}
+          />
           <Text style={styles.label}>Destination</Text>
           <TextInput value={destination} onChangeText={setDestination} style={styles.input} />
           <Text style={styles.label}>Product</Text>

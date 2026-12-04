@@ -14,6 +14,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS, RADIUS, SPACING } from "../../../constants/theme";
 import { Card, PrimaryButton } from "../../../components/UiComponents";
+import { InlineBatchQrButton } from "../../../components/InlineBatchQrButton";
 import { useAuth } from "../../../contexts/AuthContext";
 import { supabase } from "../../../services/supabase";
 import { uploadEvidencePhoto } from "../../../services/storage";
@@ -120,6 +121,23 @@ export function DispatchFlowScreen({
 
       if (error) throw new Error(error.message);
 
+      await supabase.rpc("record_batch_qr_action", {
+        p_qr_token: chosenBatch.batch_no,
+        p_event_type: "DISPATCH_CREATED",
+        p_org_id: companyEmployee.company_id,
+        p_org_name: "Manufacturer",
+        p_org_type: "company",
+        p_actor_id: companyEmployee.id,
+        p_actor_name: companyEmployee.full_name,
+        p_actor_role: companyEmployee.role,
+        p_location: assignment?.buyer_name || order?.buyer_name || "Warehouse",
+        p_district: "",
+        p_quantity: qty,
+        p_discrepancy_qty: 0,
+        p_reference_code: (rpcRes as any)?.shipment_no || chosenBatch.batch_no,
+        p_notes: `Dispatched via ${vehicleNo.trim() || "Fleet"}`,
+      });
+
       await reload();
       setDoneShipNo((rpcRes as any)?.shipment_no || "Dispatched");
     } catch (err: any) {
@@ -165,6 +183,13 @@ export function DispatchFlowScreen({
         </Card>
 
         <Card style={{ gap: 12 }}>
+          <InlineBatchQrButton
+            label="Scan Batch QR to Confirm Dispatch"
+            onVerified={(b) => {
+              const matched = eligibleBatches.find((eb) => eb.batch_no === b.batch_no);
+              if (matched) setSelectedBatchId(matched.id);
+            }}
+          />
           <Text style={styles.label}>Select Approved Non-Expired Batch</Text>
           {eligibleBatches.length === 0 ? (
             <Text style={{ color: COLORS.danger, fontSize: 13, fontWeight: "700" }}>
