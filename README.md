@@ -54,14 +54,30 @@ flowchart LR
 
 ## Platform Showcase
 
-### Web Portal — Government Dashboard & Live Map
-![Government Dashboard](docs/screenshots/web-government-dashboard.jpg)
+### Web Portal — Role-Based Dashboards
 
-### Mobile App — Multilingual AI Companion ("Riya"), NGO Field Worker & Learn & Play
+| Role | Live Features | Preview |
+| :--- | :--- | :---: |
+| **Government Department** | Procurement, OpenStreetMap Route Overview, Product Traceability & Alerts | ![Government Dashboard](docs/screenshots/web-government-dashboard.jpg) |
+| **Company / Manufacturer** | Production & Dispatch Trends, Batch QR Generation, Orders & Staff | ![Company Dashboard](docs/screenshots/web-company-dashboard.jpg) |
+| **Warehouse** | Goods Receiving (Inward), Pending Dispatches & Receiving Operator Assignment | ![Warehouse Dashboard](docs/screenshots/web-warehouse-inward.jpg) |
+| **Logistic Partner** | Live Shipment Tracking (OpenStreetMap), Active Orders & Driver Assignment | ![Logistics Dashboard](docs/screenshots/web-logistics-dashboard.jpg) |
+| **Educational Institution** | Order Tracking, Stock Availability, Hostel Wardens & Student Distribution | ![Institution Dashboard](docs/screenshots/web-institution-dashboard.jpg) |
+| **NGO Partner** | Staff Management, Real-Time Employee Performance Cards & Outreach | ![NGO Dashboard](docs/screenshots/web-ngo-performance.jpg) |
+| **Healthcare Organization** | Facility Ops, Live Task Proof Photos & Gemini AI Verification | ![Healthcare Dashboard](docs/screenshots/web-healthcare-ai-proof.jpg) |
+
+### Mobile App — Public Awareness, AI & Role Operations
+
 <p align="center">
-  <img src="docs/screenshots/mobile-riya-ai.jpg" alt="Riya AI Companion" width="260" />
-  <img src="docs/screenshots/mobile-ngo-field-worker.jpg" alt="NGO Field Worker Dashboard" width="260" />
-  <img src="docs/screenshots/mobile-learn-play-game.jpg" alt="Learn and Play Interactive Game" width="260" />
+  <img src="docs/screenshots/mobile-public-awareness.jpg" alt="Public Menstrual Health Awareness" width="210" />
+  <img src="docs/screenshots/mobile-riya-ai.jpg" alt="Riya Multilingual AI Companion" width="210" />
+  <img src="docs/screenshots/mobile-learn-play-game.jpg" alt="Learn and Play Interactive Game" width="210" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-org-select.jpg" alt="Staff and Partner Organization Login" width="210" />
+  <img src="docs/screenshots/mobile-ngo-field-worker.jpg" alt="NGO Field Worker Dashboard" width="210" />
+  <img src="docs/screenshots/mobile-ngo-distribution.jpg" alt="NGO Community Distribution Form" width="210" />
 </p>
 
 ---
